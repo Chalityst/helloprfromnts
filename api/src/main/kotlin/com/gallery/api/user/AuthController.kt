@@ -1,0 +1,33 @@
+package com.gallery.api.user
+
+import com.gallery.api.security.CurrentUser
+import jakarta.validation.Valid
+import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RestController
+
+@RestController
+@RequestMapping("/api/auth")
+class AuthController(
+    private val authService: AuthService,
+    private val userRepository: UserRepository,
+) {
+
+    @PostMapping("/register")
+    fun register(@Valid @RequestBody request: RegisterRequest): ResponseEntity<AuthResponse> =
+        ResponseEntity.ok(authService.register(request))
+
+    @PostMapping("/login")
+    fun login(@Valid @RequestBody request: LoginRequest): ResponseEntity<AuthResponse> =
+        ResponseEntity.ok(authService.login(request))
+
+    @GetMapping("/me")
+    fun me(): ResponseEntity<UserResponse> {
+        val current = CurrentUser.get()
+        val user = userRepository.findById(current.id).orElseThrow()
+        return ResponseEntity.ok(user.toResponse())
+    }
+}

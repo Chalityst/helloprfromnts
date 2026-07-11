@@ -1,0 +1,60 @@
+spring:
+  application:
+    name: api
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:gallery}
+    username: ${DB_USER:gallery}
+    password: ${DB_PASSWORD:gallery}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+  servlet:
+    multipart:
+      max-file-size: 30MB
+      max-request-size: 30MB
+
+server:
+  port: ${PORT:8080}
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-change-me-dev-only-change-me-32b}
+    access-token-ttl-minutes: 30
+    refresh-token-ttl-days: 30
+
+  storage:
+    provider: s3
+    bucket: ${STORAGE_BUCKET:gallery-photos}
+    region: ${STORAGE_REGION:us-east-1}
+    # Defaults target the local MinIO container from docker-compose.yml.
+    # Point these at real S3/R2/B2 credentials in production.
+    endpoint: ${STORAGE_ENDPOINT:http://localhost:9000}
+    access-key: ${STORAGE_ACCESS_KEY:gallery}
+    secret-key: ${STORAGE_SECRET_KEY:gallery123}
+    public-base-url: ${STORAGE_PUBLIC_BASE_URL:http://localhost:9000/gallery-photos}
+
+  face-service:
+    base-url: ${FACE_SERVICE_URL:http://localhost:8000}
+    match-threshold: 0.45
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

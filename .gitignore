@@ -1,0 +1,21 @@
+# Gradle / Kotlin
+api/.gradle/
+api/build/
+api/bin/
+
+# Python
+face-service/.venv/
+face-service/__pycache__/
+face-service/**/__pycache__/
+face-service/*.egg-info/
+
+# IDE
+.idea/
+*.iml
+
+# Env / secrets
+.env
+.env.*
+
+# Claude Code local settings
+.claude/settings.local.json

@@ -1,0 +1,36 @@
+{
+  "projectId": "c65b2ae3-a4be-4d63-9767-08b76b825a46",
+  "shape": "package",
+  "pkg": "@helloprfromnts/design-system",
+  "globalName": "HelloprfromntsDS",
+  "buildCmd": "npm run build",
+  "tokensGlob": "tokens/*.css",
+  "overrides": {
+    "DokkeawMark": {
+      "cardMode": "column"
+    },
+    "GlassPill": {
+      "cardMode": "column"
+    },
+    "GlassSlab": {
+      "cardMode": "column"
+    },
+    "GlassWindow": {
+      "cardMode": "column"
+    },
+    "Marquee": {
+      "cardMode": "column"
+    },
+    "Stage": {
+      "cardMode": "column"
+    },
+    "TeamName": {
+      "cardMode": "column"
+    }
+  },
+  "tokensPkg": "..",
+  "extraFonts": [
+    "tokens/fonts.css"
+  ],
+  "readmeHeader": ".design-sync/conventions.md"
+}

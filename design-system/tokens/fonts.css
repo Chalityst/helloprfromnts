@@ -1,0 +1,13 @@
+/* Webfonts.
+   - SF Pro: Apple system font, proprietary — rendered via the system stack; no @font-face.
+   - SA Xmas Mood: self-hosted handwritten team-name script.
+   - Poppins: Google Fonts (tiny captions). */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400&display=swap');
+
+@font-face {
+  font-family: "SA Xmas Mood";
+  src: url('../fonts/SAXmasMood.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}

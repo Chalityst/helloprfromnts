@@ -1,0 +1,9 @@
+/* Helloprfromnts design system — global entry. */
+@import './tokens/fonts.css';
+@import './tokens/colors.css';
+@import './tokens/typography.css';
+
+body {
+  font-family: var(--font-ui);
+  color: var(--text-primary);
+}

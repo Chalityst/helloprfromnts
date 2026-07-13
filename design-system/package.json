@@ -1,0 +1,34 @@
+{
+  "name": "@helloprfromnts/design-system",
+  "version": "0.1.0",
+  "description": "Dokkeaw Games design system - liquid-glass components for the DOKKEAWGAMES2027 event gallery",
+  "type": "module",
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "exports": {
+    ".": "./dist/index.js",
+    "./styles.css": "./styles.css"
+  },
+  "files": [
+    "dist",
+    "tokens",
+    "fonts",
+    "styles.css",
+    "index.d.ts"
+  ],
+  "scripts": {
+    "build": "esbuild src/index.jsx --bundle --format=esm --outfile=dist/index.js --external:react --external:react-dom --jsx=automatic",
+    "prepublishOnly": "npm run build"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.17",
+    "esbuild": "^0.24.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "types": "index.d.ts"
+}

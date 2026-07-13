@@ -1,0 +1,20 @@
+/* Helloprfromnts — typography tokens */
+:root {
+  /* SF Pro is an Apple system font; the system stack renders it natively on Apple platforms. */
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* SA Xmas Mood (handwritten team-name script) — self-hosted, fonts/SAXmasMood.otf */
+  --font-script: "SA Xmas Mood", cursive;
+  --font-poppins: "Poppins", var(--font-ui);
+
+  /* Scale (exact values from the Figma file) */
+  --text-team: 96px;          /* SA Xmas Mood Regular, line-height 100% */
+  --text-display: 51.518px;   /* SF Pro Semibold (590) */
+  --text-nav: 21.632px;       /* SF Pro Semibold (590), line-height 25.958px */
+  --text-marquee: 20px;       /* SF Pro Bold (700), line-height 25.958px */
+  --text-control: 15px;       /* SF Pro Medium (510), line-height 18px */
+  --text-caption: 11px;       /* Poppins Regular */
+
+  --weight-semibold: 590;
+  --weight-medium: 510;
+  --weight-bold: 700;
+}

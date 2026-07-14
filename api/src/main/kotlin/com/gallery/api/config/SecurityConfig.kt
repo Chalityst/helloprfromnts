@@ -35,6 +35,7 @@ class SecurityConfig(private val jwtAuthFilter: JwtAuthFilter) {
                     .requestMatchers(HttpMethod.GET, "/api/albums/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/photos/**").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/search/face").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/effects/glass").permitAll()
                     .anyRequest().authenticated()
             }
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter::class.java)

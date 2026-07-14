@@ -61,4 +61,20 @@ class FaceServiceClient(props: FaceServiceProperties) {
 
     fun detectFaces(file: MultipartFile): List<DetectedFace> =
         detectFaces(file.bytes, file.originalFilename ?: "upload.jpg")
+
+    /** Renders a Figma-style refractive glass slab (chromatic aberration) onto the image; returns PNG bytes. */
+    fun glassSlab(file: MultipartFile, x: Int, y: Int, width: Int, height: Int, radius: Double): ByteArray {
+        val body: MultiValueMap<String, Any> = LinkedMultiValueMap()
+        body.add("file", object : org.springframework.core.io.ByteArrayResource(file.bytes) {
+            override fun getFilename() = file.originalFilename ?: "image.png"
+        })
+
+        return restClient.post()
+            .uri("/effects/glass?x={x}&y={y}&width={w}&height={h}&radius={r}", x, y, width, height, radius)
+            .header(HttpHeaders.CONTENT_TYPE, MediaType.MULTIPART_FORM_DATA_VALUE)
+            .body(body)
+            .retrieve()
+            .body(ByteArray::class.java)
+            ?: ByteArray(0)
+    }
 }

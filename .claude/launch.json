@@ -1,4 +1,18 @@
 {
   "version": "0.0.1",
-  "configurations": []
+  "configurations": [
+    {
+      "name": "infra",
+      "runtimeExecutable": "docker",
+      "runtimeArgs": ["compose", "up"],
+      "port": 8000
+    },
+    {
+      "name": "api",
+      "runtimeExecutable": "gradlew.bat",
+      "runtimeArgs": ["bootRun"],
+      "cwd": "api",
+      "port": 8080
+    }
+  ]
 }

@@ -98,7 +98,6 @@ Public (no auth):
 | `GET /api/albums/{id}/photos` | Photos in an album (with `qualityWarnings`) |
 | `GET /api/photos/random?limit=N` | Random ready photos (home slideshow) |
 | `POST /api/search/face` | multipart `selfies` (1+ files) → `{results:[{photoId, albumId, photoUrl, confidence}], queryWarnings}` |
-| `POST /api/effects/glass` | multipart `image` + `x`,`y`,`width`,`height`,`radius` → PNG with a Figma-style refractive glass slab (per-channel Snell refraction / chromatic aberration) composited server-side |
 | `POST /api/auth/register` / `POST /api/auth/login` | Register / login (`identifier` = username or email) |
 
 Authenticated (Bearer token):
@@ -123,6 +122,5 @@ Flyway migrations in `api/src/main/resources/db/migration/`:
 
 ## Design
 
-UI design lives in the `helloprfromnts` Figma file and the "Helloprfromnts Design System"
-Claude Design project (tokens, components, the SA Xmas Mood handwritten font, and the
-liquid-glass Home screens). The frontend implementation should port that design literally.
+UI design lives in the `helloprfromnts` Figma file. The frontend is being reworked there and
+will be implemented separately against this backend.

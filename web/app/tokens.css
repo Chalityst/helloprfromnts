@@ -1,0 +1,124 @@
+/* HELLOPRFROMNTS design tokens — imported from the Claude Design project
+   "HELLOPRFROMNTS Design System" (79a3cd20-bae1-41e9-baa5-b4f398a4f832).
+   Values are transcribed verbatim; odd numbers (46.168px, 19.65625px) are
+   intentional and must not be snapped to a grid. */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Poppins:wght@300;400;500;600&family=Roboto:wght@400;500&display=swap');
+
+@font-face {
+  font-family: "SA Xmas Mood";
+  src: url('/assets/fonts/SAXmasMood.otf') format('opentype');
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Redaction 35";
+  src: url('/assets/fonts/Redaction35-Regular.ttf') format('truetype');
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Redaction 35";
+  src: url('/assets/fonts/Redaction35-Italic.ttf') format('truetype');
+  font-weight: 400; font-style: italic; font-display: swap;
+}
+
+:root {
+  /* Brand pinks */
+  --brand-pink: rgb(255, 78, 143);
+  --brand-pink-hot: rgb(255, 42, 127);
+  --brand-pink-soft: rgb(255, 115, 176);
+  --brand-pink-badge: rgb(255, 89, 117);
+  --tint-pink: rgb(255, 235, 243);
+  --tint-pink-card: rgb(255, 227, 238);
+  --gradient-footer: conic-gradient(from 90deg at 50% 50%, rgb(255, 51, 116) 180deg, rgb(255, 210, 226) 360deg);
+
+  /* Surfaces */
+  --bg-page: rgb(253, 253, 253);
+  --bg-dashboard: rgb(255, 248, 251);
+  --bg-canvas: rgb(250, 250, 250);
+  --surface-card: rgb(255, 255, 255);
+  --surface-logo-chip: rgb(255, 251, 253);
+  --surface-toolbar: rgb(240, 240, 240);
+  --surface-toolbar-active: rgb(178, 175, 175);
+  --surface-placeholder: rgb(217, 217, 217);
+  --surface-thumb: rgb(237, 237, 237);
+  --surface-avatar: rgb(248, 245, 245);
+  --blur-blue: rgba(148, 211, 249, 0.6);
+
+  /* Text */
+  --text-primary: rgb(0, 0, 0);
+  --text-body-secondary: rgb(109, 109, 109);
+  --text-dashboard: rgb(93, 93, 93);
+  --text-label: rgb(173, 172, 172);
+  --text-muted: rgb(169, 169, 169);
+  --text-topbar: rgb(150, 150, 150);
+  --text-disabled: rgb(206, 206, 206);
+  --text-on-dark: rgb(255, 255, 255);
+
+  /* Borders */
+  --border-hairline: rgb(232, 232, 232);
+  --border-toolbar: rgb(210, 210, 210);
+  --border-input: rgba(0, 0, 0, 0.25);
+  --border-upload: rgb(221, 221, 221);
+
+  /* Semantic accents */
+  --accent-green: rgb(14, 146, 84);
+  --tint-green: rgb(234, 255, 241);
+  --accent-blue: rgb(6, 126, 254);
+  --accent-blue-alt: rgb(53, 141, 231);
+  --tint-blue: rgb(229, 243, 253);
+  --accent-system-blue: rgb(0, 136, 255);
+
+  /* Type families. SF Pro is Apple-proprietary and is deliberately NOT
+     embedded — --font-ui falls back to the platform system stack. */
+  --font-display: "SA Xmas Mood", cursive;
+  /* Apple devices resolve -apple-system to real San Francisco from the OS, with
+     no font file fetched. SF Pro cannot be embedded or CDN-hosted (Apple's
+     license does not permit redistribution), so Inter — designed as an
+     SF-metric-compatible substitute, and already loaded above — carries
+     Windows/Android instead of falling all the way back to Segoe UI. */
+  --font-ui: "SF Pro Display", "SF Pro", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  --font-body: "Inter", -apple-system, sans-serif;
+  --font-dashboard: "Roboto", sans-serif;
+  --font-compact: "Poppins", sans-serif;
+  --font-accent: "Redaction 35", serif;
+
+  /* Type scale */
+  --text-hero: 96px;
+  --text-display-lg: 64px;
+  --text-display-md: 48px;
+  --text-display-sm: 40px;
+  --text-title: 40px;
+  --text-heading: 32px;
+  --text-body-lg: 24px;
+  --text-dash-lg: 19.65625px;
+  --text-ui: 16px;
+  --text-badge: 15px;
+  --text-dash-sm: 13.5px;
+  --text-compact: 11px;
+  --text-micro: 6px;
+
+  /* Radii */
+  --radius-album-card: 46.1684684753418px;
+  --radius-window: 26px;
+  --radius-window-minimal: 7px;
+  --radius-photo-card: 6.91525411605835px;
+  --radius-badge-pill: 16px;
+  --radius-button-pill: 1000px;
+  --radius-input: 41.64102554321289px;
+  --radius-toolbar: 4px;
+  --radius-chip: 5px;
+  --radius-scroll-pill: 3px;
+  --radius-logo-chip: 6.547130107879639px;
+  --radius-icon-tile: 15.288134574890137px;
+
+  /* Shadows */
+  --shadow-album-card: 12.985px 10.099px 44.726px -1.443px rgba(0, 0, 0, 0.25);
+  --shadow-window: 0px 0px 4px 0px rgba(0, 0, 0, 0.06);
+  --shadow-photo-card: 0px 0.864px 1.037px 0px rgba(0, 0, 0, 0.15);
+  --shadow-glass: 0px 8px 40px 0px rgba(0, 0, 0, 0.12);
+  --shadow-floating-window: 0px 30px 140px 0px rgba(0, 0, 0, 0.3);
+  --shadow-nav-tile: 0px 3px 4px -2px rgba(0, 0, 0, 0.06);
+  --shadow-topbar-chip: inset 0 0 0 0.5px rgb(235, 235, 235), 0px -1px 4px 0px rgba(0, 0, 0, 0.11);
+  --stroke-logo-chip: inset 0 0 0 0.818px rgb(232, 232, 232);
+  --stroke-input: inset 0 0 0 1.487px rgba(0, 0, 0, 0.25);
+}

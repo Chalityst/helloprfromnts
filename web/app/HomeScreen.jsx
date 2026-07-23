@@ -20,6 +20,7 @@ const ALBUM_DESC =
 export default function HomeScreen() {
   const router = useRouter();
   const onLogin = () => router.push("/login");
+  const onAlbums = () => router.push("/albums");
 
   return (
     <Stage width={1920} height={3382}>
@@ -37,7 +38,7 @@ export default function HomeScreen() {
           <ButtonLiquidGlass label="For Photographer" symbol={<Glyph name="users-round" size={15} />} trailingSymbol={<Glyph name="chevron-right" size={11} />} onClick={onLogin} />
         </div>
         <div style={{ position: "absolute", left: 1478, top: 98 }}>
-          <ButtonLiquidGlass label="Albums" symbol={<Glyph name="square-dashed" size={19} />} trailingSymbol={<Glyph name="chevron-right" size={14} />} size="lg" />
+          <ButtonLiquidGlass label="Albums" symbol={<Glyph name="square-dashed" size={19} />} trailingSymbol={<Glyph name="chevron-right" size={14} />} size="lg" onClick={onAlbums} />
         </div>
 
         {/* "Made for narathiwat school students" + _Portfolio */}
@@ -103,7 +104,7 @@ export default function HomeScreen() {
 
         {/* See more */}
         <div style={{ position: "absolute", left: 877, top: 2888, width: 167, height: 55 }}>
-          <ButtonLiquidGlass label="See more" trailingSymbol={<Glyph name="chevron-right" size={14} />} size="lg" style={{ width: "100%", height: "100%", fontSize: "22px" }} />
+          <ButtonLiquidGlass label="See more" trailingSymbol={<Glyph name="chevron-right" size={14} />} size="lg" onClick={onAlbums} style={{ width: "100%", height: "100%", fontSize: "22px" }} />
         </div>
 
         {/* Footer */}

@@ -36,8 +36,13 @@ function AlbumTile({ a }) {
       ) : null}
       <span style={{ position: "absolute", left: 192, top: 171, fontFamily: "Poppins,'Noto Sans Thai',sans-serif", fontWeight: 400, fontSize: 6, lineHeight: "8px", color: "rgb(0,0,0)", textAlign: "right", display: "block", width: 64 }}>{a.place}</span>
       <span style={{ position: "absolute", left: 218, top: 180, fontFamily: "Poppins,sans-serif", fontWeight: 400, fontSize: 6, color: "rgb(0,0,0)", whiteSpace: "nowrap" }}>{a.date}</span>
+      {/* The template nests the icon with `top:-10px`. That offset compensates
+          for the design-canvas <x-import> wrapper sitting in inline flow; here
+          the SVG is positioned directly, so applying it would lift the pin off
+          the place text and onto the thumbnail. Position comes from the
+          wrapper's own left/top instead. */}
       <span style={{ position: "absolute", left: 189, top: 173, width: 8, height: 8, color: "rgb(132,130,130)" }}>
-        <Icon name="map-pin-check-inside" size={8} style={{ position: "absolute", top: -10 }} />
+        <Icon name="map-pin-check-inside" size={8} style={{ position: "absolute", left: 0, top: 0 }} />
       </span>
     </div>
   );

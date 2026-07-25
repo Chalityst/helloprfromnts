@@ -12,7 +12,8 @@
       "name": "infra",
       "runtimeExecutable": "docker",
       "runtimeArgs": ["compose", "up"],
-      "port": 8000
+      "port": 8000,
+      "autoPort": false
     },
     {
       "name": "api",

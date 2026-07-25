@@ -34,10 +34,11 @@ class AuthService(
 
     fun login(request: LoginRequest): AuthResponse {
         val identifier = request.identifier.trim()
-        val user = (
-            if (identifier.contains("@")) userRepository.findByEmail(identifier)
-            else userRepository.findByUsername(identifier)
-        ).orElseThrow { ApiException(HttpStatus.UNAUTHORIZED, "Invalid username/email or password") }
+        // Usernames may contain '@', so the identifier cannot be routed by shape.
+        // Username takes precedence, then email.
+        val user = userRepository.findByUsername(identifier)
+            .or { userRepository.findByEmail(identifier) }
+            .orElseThrow { ApiException(HttpStatus.UNAUTHORIZED, "Invalid username/email or password") }
 
         if (!passwordEncoder.matches(request.password, user.passwordHash)) {
             throw ApiException(HttpStatus.UNAUTHORIZED, "Invalid username/email or password")

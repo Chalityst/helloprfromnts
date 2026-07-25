@@ -16,7 +16,7 @@
     },
     {
       "name": "api",
-      "runtimeExecutable": "gradlew.bat",
+      "runtimeExecutable": ".\\gradlew.bat",
       "runtimeArgs": ["bootRun"],
       "cwd": "api",
       "port": 8080

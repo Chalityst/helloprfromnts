@@ -8,7 +8,7 @@ import java.util.UUID
 
 data class RegisterRequest(
     @field:Email @field:NotBlank val email: String,
-    @field:NotBlank @field:Size(min = 3, max = 64) @field:Pattern(regexp = "^[a-zA-Z0-9_.]+$") val username: String,
+    @field:NotBlank @field:Size(min = 3, max = 64) @field:Pattern(regexp = "^[a-zA-Z0-9_.@]+$") val username: String,
     @field:NotBlank @field:Size(min = 8, max = 128) val password: String,
     @field:NotBlank @field:Size(min = 1, max = 255) val displayName: String,
 )

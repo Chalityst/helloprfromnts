@@ -5,7 +5,18 @@ html, body {
   padding: 0;
   background: var(--bg-page);
   font-family: var(--font-body);
+}
+
+/* Text rendering block from the design templates' <helmet>. Notably
+   font-synthesis:none, which stops the browser faking weights a family does
+   not actually ship — SA Xmas Mood only has a 400. */
+body {
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-synthesis: none;
+  font-feature-settings: "kern" 1;
+  font-kerning: normal;
 }
 
 body { overflow-x: hidden; }

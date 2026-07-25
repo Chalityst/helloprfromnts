@@ -3,7 +3,10 @@
    Values are transcribed verbatim; odd numbers (46.168px, 19.65625px) are
    intentional and must not be snapped to a grid. */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Noto+Sans+Thai:wght@400;500;600&family=Poppins:wght@300;400;500;600&family=Roboto:wght@400;500&display=swap');
+/* Inter, Poppins, Roboto and Noto Sans Thai are loaded and self-hosted by
+   next/font in app/layout.tsx, which exposes them as --font-inter/-poppins/
+   -roboto/-noto-thai. A CSS @import of Google Fonts is stripped by Turbopack
+   and silently loads nothing, so it is intentionally not used here. */
 
 @font-face {
   font-family: "SA Xmas Mood";
@@ -76,10 +79,20 @@
      license does not permit redistribution), so Inter — designed as an
      SF-metric-compatible substitute, and already loaded above — carries
      Windows/Android instead of falling all the way back to Segoe UI. */
-  --font-ui: "SF Pro Display", "SF Pro", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
-  --font-body: "Inter", -apple-system, sans-serif;
-  --font-dashboard: "Roboto", sans-serif;
-  --font-compact: "Poppins", sans-serif;
+  /* "SF Pro Display" is named last on purpose rather than first.
+     A locally-installed copy commonly registers only one face under that family
+     name, and CSS then maps every numeric weight onto it — combined with
+     font-synthesis:none that makes font-weight silently do nothing for every
+     element using this token. -apple-system already yields real San Francisco
+     on Apple platforms, so Inter (multi-weight, served by us) carries the rest
+     and weights behave identically for every visitor. */
+  --font-ui: -apple-system, var(--font-inter), "Segoe UI", sans-serif;
+  --font-body: var(--font-inter), -apple-system, sans-serif;
+  --font-dashboard: var(--font-roboto), sans-serif;
+  --font-compact: var(--font-poppins), sans-serif;
+  /* Poppins first for Latin glyphs, Noto Sans Thai for Thai text (album titles
+     and places mix both). Each family only supplies the scripts it covers. */
+  --font-thai: var(--font-poppins), var(--font-noto-thai), sans-serif;
   --font-accent: "Redaction 35", serif;
 
   /* Type scale */

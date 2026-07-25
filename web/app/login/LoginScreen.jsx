@@ -12,7 +12,7 @@ export default function LoginScreen() {
     <Stage width={1920} height={1080}>
       <div style={{ position: "relative", width: 1920, height: 1080, background: "#fff", overflow: "hidden", fontFamily: "var(--font-body)" }}>
         <div style={{ position: "absolute", left: 0, top: 53, width: "100%", height: 26, background: "rgba(217,217,217,0.2)" }}></div>
-        <div style={{ position: "absolute", left: 0, top: 9, width: "100%", textAlign: "center", fontFamily: "var(--font-ui)", fontWeight: 510, fontSize: 16, lineHeight: "34.093px", color: "var(--text-topbar)", borderBottom: "0.5px solid var(--border-hairline)", paddingBottom: 8 }}>Current event - Dokkeaw Games 2026 on 22 - 24 July 2026</div>
+        <div style={{ position: "absolute", left: 0, top: 9, width: "100%", textAlign: "center", fontFamily: "var(--font-ui)", fontWeight: 500, fontSize: 16, lineHeight: "34.093px", color: "var(--text-topbar)", borderBottom: "0.5px solid var(--border-hairline)", paddingBottom: 8 }}>Current event - Dokkeaw Games 2026 on 22 - 24 July 2026</div>
         <div style={{ position: "absolute", left: 58, top: 91 }}>
           <div style={{ fontFamily: "var(--font-body)", fontStyle: "italic", fontSize: 32, lineHeight: "100%" }}>Made for <br /><span style={{ background: "var(--tint-blue)", borderRadius: 5, padding: "0 4px" }}>narathiwat</span> school students</div>
         </div>

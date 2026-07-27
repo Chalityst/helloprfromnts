@@ -24,3 +24,20 @@ body { overflow-x: hidden; }
 a { color: inherit; text-decoration: none; }
 
 button { font: inherit; }
+
+/* Reveal entrance (Figma appear animation): fade + slide-in from top, custom
+   spring, 850ms. Pure CSS, plays on load — see Reveal.jsx for why scroll-trigger
+   is avoided. The spring is a critically-damped curve sampled into linear(). */
+@keyframes reveal-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes reveal-slide { from { transform: translate3d(0, -44px, 0); } to { transform: translate3d(0, 0, 0); } }
+
+.reveal {
+  animation:
+    reveal-fade 850ms linear(0, 0.22, 0.47, 0.67, 0.81, 0.90, 0.95, 0.976, 0.99, 0.996, 0.999, 1) both,
+    reveal-slide 850ms linear(0, 0.22, 0.47, 0.67, 0.81, 0.90, 0.95, 0.976, 0.99, 0.996, 0.999, 1) both;
+  will-change: opacity, transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { animation: none; }
+}

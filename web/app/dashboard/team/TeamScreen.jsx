@@ -1,18 +1,21 @@
 "use client";
 // HELLOPRFROMNTS — Dashboard › Photographers.
-// No design template exists for this screen; it reuses the dashboard frame and
-// the "Latest Albums" panel styling. Album teams are managed on each album's
-// page (the owner's "Team" panel); this screen is the directory.
+// Every account with what each has created and uploaded, and which of the
+// signed-in photographer's albums they're on. Album teams are managed on each
+// album's page ("Manage team"); this screen is the directory.
 import React from "react";
 import { useRouter } from "next/navigation";
 import { Stage } from "../../Stage";
-import { Icon } from "../../../ds";
 import { listPhotographers, listAlbums, albumRole, formatDate } from "../../../lib/api";
 import { useLoad, useRequireUser } from "../../../lib/hooks";
 import { DashboardFrame } from "../DashboardRail";
+import { C, Card, RoleBadge, fmt } from "../ui";
 
-const TH = { textAlign: "left", padding: "10px 16px", fontWeight: 500, fontSize: 12, letterSpacing: "0.4px", textTransform: "uppercase", color: "rgb(144,144,144)", borderBottom: "1px solid rgb(238,238,238)" };
-const TD = { padding: "12px 16px", fontSize: 14, color: "rgb(60,60,60)", borderBottom: "1px solid rgb(245,245,245)", whiteSpace: "nowrap" };
+const X = 99;
+const W = 1770;
+const TH = { textAlign: "left", padding: "14px 16px 10px", fontWeight: 500, fontSize: 11.5, letterSpacing: "0.3px", textTransform: "uppercase", color: C.muted, borderBottom: `1px solid ${C.line}`, position: "sticky", top: 0, background: "#fff" };
+const TD = { padding: "0 16px", height: 58, fontSize: 14, color: C.text, borderBottom: "1px solid rgb(245,245,247)", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" };
+const NUM = { ...TD, textAlign: "right" };
 
 export default function TeamScreen() {
   const router = useRouter();
@@ -20,69 +23,77 @@ export default function TeamScreen() {
   const { data: people, error } = useLoad(() => (user ? listPhotographers() : Promise.resolve(undefined)), [user?.id]);
   const { data: albums } = useLoad(listAlbums, []);
 
-  // Teams of the albums the signed-in photographer owns, to show who works with them.
-  const myAlbums = (albums || []).filter((a) => albumRole(a, user) === "owner");
-  const teamsOf = (personId) => myAlbums.filter((a) => a.members.some((m) => m.id === personId)).map((a) => a.title);
+  // My albums (owned or on the team), to show who works with me where.
+  const myAlbums = (albums || []).filter((a) => albumRole(a, user) !== "viewer");
+  const sharedWith = (personId) => myAlbums.filter((a) => a.owner?.id === personId || a.members.some((m) => m.id === personId));
+  const sorted = [...(people || [])].sort((a, b) => (b.isMe - a.isMe) || (sharedWith(b.id).length - sharedWith(a.id).length) || (b.photos - a.photos));
 
   return (
     <Stage width={1920} height={1080}>
       <DashboardFrame active="team" crumb="Photographers" user={user}>
-        <h1 style={{ position: "absolute", left: 93, top: 66, margin: 0, fontFamily: "var(--font-compact)", fontWeight: 500, fontSize: 32, letterSpacing: "-0.5px", color: "rgb(0,0,0)" }}>Photographers</h1>
-        <div style={{ position: "absolute", left: 95, top: 112, fontWeight: 300, fontSize: 14, color: error ? "rgb(236,40,78)" : "rgb(150,150,150)" }}>
-          {error ? error.message : people ? `${people.length} ${people.length === 1 ? "account" : "accounts"} · add photographers to an album from its Team panel` : "Loading…"}
+        <div style={{ position: "absolute", left: X, top: 62, width: W }}>
+          <h1 style={{ margin: 0, fontFamily: "var(--font-compact)", fontWeight: 600, fontSize: 30, letterSpacing: "-0.6px", color: "rgb(0,0,0)" }}>Photographers</h1>
+          <div style={{ marginTop: 6, fontSize: 14, color: error ? C.red : C.muted }}>
+            {error ? error.message : people ? `${people.length} ${people.length === 1 ? "account" : "accounts"} · add someone to an album's team from the album's page (Manage team)` : "Loading…"}
+          </div>
         </div>
 
-        <div style={{ position: "absolute", left: 99, top: 148, width: 1770, height: 900, overflowY: "auto", borderRadius: 20, background: "rgb(250,250,250)", boxShadow: "inset 0 0 0 1px rgb(248,242,242)" }}>
+        <Card style={{ left: X, top: 140, width: W, height: 910, padding: "0 12px 12px", overflowY: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "var(--font-body)" }}>
             <thead>
               <tr>
                 <th style={TH}>Photographer</th>
                 <th style={TH}>Joined</th>
                 <th style={{ ...TH, textAlign: "right" }}>Own albums</th>
-                <th style={{ ...TH, textAlign: "right" }}>Team of</th>
+                <th style={{ ...TH, textAlign: "right" }}>On teams</th>
                 <th style={{ ...TH, textAlign: "right" }}>Pictures</th>
-                <th style={TH}>On your albums</th>
+                <th style={{ ...TH, paddingLeft: 40 }}>Works with you on</th>
               </tr>
             </thead>
             <tbody>
-              {(people || []).map((p) => {
-                const shared = teamsOf(p.id);
+              {sorted.map((p) => {
+                const shared = sharedWith(p.id);
                 return (
                   <tr key={p.id}>
                     <td style={TD}>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-                        <span style={{ width: 30, height: 30, borderRadius: "50%", background: "rgb(248,245,245)", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "rgb(183,183,183)" }}><Icon name="smile" size={24} /></span>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 12 }}>
+                        <span style={{ width: 36, height: 36, borderRadius: "50%", background: p.isMe ? "rgb(232,242,255)" : "rgb(255,240,247)", color: p.isMe ? C.blue : C.pink, display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 15 }}>
+                          {p.displayName.slice(0, 1).toUpperCase()}
+                        </span>
                         <span>
-                          <span style={{ fontWeight: 600, color: "rgb(255,115,176)" }}>{p.displayName}</span>
-                          {p.isMe && <span style={{ marginLeft: 6, fontSize: 12, color: "rgb(150,150,150)" }}>(you)</span>}
-                          <div style={{ fontSize: 12, color: "rgb(160,160,160)" }}>@{p.username}</div>
+                          <span style={{ fontWeight: 600, color: C.ink }}>{p.displayName}</span>
+                          {p.isMe && <span style={{ marginLeft: 8, fontSize: 12, color: C.muted }}>you</span>}
+                          <span style={{ display: "block", fontSize: 12.5, color: C.muted }}>@{p.username}</span>
                         </span>
                       </span>
                     </td>
-                    <td style={TD}>{formatDate(p.joinedAt)}</td>
-                    <td style={{ ...TD, textAlign: "right" }}>{p.ownedAlbums}</td>
-                    <td style={{ ...TD, textAlign: "right" }}>{p.memberAlbums}</td>
-                    <td style={{ ...TD, textAlign: "right" }}>{p.photos.toLocaleString()}</td>
-                    <td style={{ ...TD, whiteSpace: "normal", color: "rgb(120,120,120)" }}>
-                      {p.isMe ? "—" : shared.length ? shared.join(", ") : <span style={{ color: "rgb(190,190,190)" }}>Not on your albums</span>}
+                    <td style={{ ...TD, color: C.muted }}>{formatDate(p.joinedAt)}</td>
+                    <td style={NUM}>{fmt(p.ownedAlbums)}</td>
+                    <td style={NUM}>{fmt(p.memberAlbums)}</td>
+                    <td style={NUM}>{fmt(p.photos)}</td>
+                    <td style={{ ...TD, paddingLeft: 40, whiteSpace: "normal" }}>
+                      {p.isMe ? (
+                        <span style={{ color: C.faint }}>—</span>
+                      ) : shared.length ? (
+                        <span style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                          {shared.map((a) => (
+                            <button key={a.id} type="button" onClick={() => router.push(`/dashboard/album/${a.id}`)} style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 28, padding: "0 10px", borderRadius: 14, border: `1px solid ${C.line}`, background: "#fff", fontFamily: "inherit", fontSize: 12.5, color: C.text, cursor: "pointer" }}>
+                              <span style={{ width: 8, height: 8, borderRadius: "50%", background: `linear-gradient(135deg, ${a.colorFrom}, ${a.colorTo})` }} />
+                              {a.title}
+                              <RoleBadge role={a.owner?.id === p.id ? "owner" : "member"} />
+                            </button>
+                          ))}
+                        </span>
+                      ) : (
+                        <span style={{ color: C.faint }}>Not on your albums</span>
+                      )}
                     </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
-          {myAlbums.length > 0 && (
-            <div style={{ padding: "18px 16px", fontSize: 13, color: "rgb(150,150,150)" }}>
-              Manage a team:{" "}
-              {myAlbums.map((a, i) => (
-                <React.Fragment key={a.id}>
-                  {i > 0 && " · "}
-                  <span onClick={() => router.push(`/dashboard/album/${a.id}`)} style={{ color: "rgb(6,126,254)", cursor: "pointer" }}>{a.title}</span>
-                </React.Fragment>
-              ))}
-            </div>
-          )}
-        </div>
+        </Card>
       </DashboardFrame>
     </Stage>
   );

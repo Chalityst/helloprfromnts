@@ -169,7 +169,7 @@ Authenticated (Bearer token):
 | `DELETE /api/albums/{id}/photos/{photoId}` | Delete photo (storage + embeddings) |
 | `GET /api/auth/me` | Current user |
 | `GET /api/users` | Photographers: name, join date, owned / team albums, picture count (no emails) |
-| `GET /api/stats/overview` | The signed-in photographer's albums: totals, faces, views, downloads, face searches |
+| `GET /api/stats/overview` | The signed-in photographer's albums: totals, faces, views, downloads, face searches, plus `perAlbum` rows (pictures, faces, views and downloads per album) |
 | `GET /api/audit?before&limit&albumId` | Audit log, newest first, paged by `nextBefore`: your actions, your account (logins, failed logins) and everything on albums you own or are on the team of. IPs only on your own rows |
 
 Album roles: the **owner** edits, deletes and manages the team; **team members** upload and delete

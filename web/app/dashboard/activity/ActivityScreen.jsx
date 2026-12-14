@@ -1,32 +1,27 @@
 "use client";
 // HELLOPRFROMNTS — Dashboard › Activity (audit log).
 // GET /api/audit, newest first: what the signed-in photographer did, what
-// happened to their account (logins, failed logins), and everything on the
+// happened to their account (sign-ins, failed sign-ins), and everything on the
 // albums they own or are on the team of — kept after an album is deleted.
+// Grouped by day; times are relative, with the exact time on hover.
 import React from "react";
 import { Stage } from "../../Stage";
-import { Icon } from "../../../ds";
 import { auditLog, listAlbums, albumRole } from "../../../lib/api";
 import { useLoad, useRequireUser } from "../../../lib/hooks";
 import { DashboardFrame } from "../DashboardRail";
+import { C, Card, Glyph, actionMeta, fullTime, relativeTime } from "../ui";
 
-const ACTIONS = {
-  ACCOUNT_CREATED: { label: "Account", icon: "smile", color: "rgb(6,126,254)" },
-  LOGIN: { label: "Login", icon: "users-round", color: "rgb(120,120,120)" },
-  LOGIN_FAILED: { label: "Failed login", icon: "users-round", color: "rgb(236,40,78)" },
-  ALBUM_CREATED: { label: "Album", icon: "file-image", color: "rgb(0,150,44)" },
-  ALBUM_UPDATED: { label: "Album", icon: "pen-line", color: "rgb(120,120,120)" },
-  ALBUM_DELETED: { label: "Album", icon: "file-image", color: "rgb(236,40,78)" },
-  MEMBER_ADDED: { label: "Team", icon: "users-round", color: "rgb(0,150,44)" },
-  MEMBER_REMOVED: { label: "Team", icon: "users-round", color: "rgb(236,40,78)" },
-  PHOTO_UPLOADED: { label: "Picture", icon: "hard-drive-download", color: "rgb(0,150,44)" },
-  PHOTO_DELETED: { label: "Picture", icon: "file-image", color: "rgb(236,40,78)" },
-  ACCESS_DENIED: { label: "Refused", icon: "clipboard-list", color: "rgb(214,120,0)" },
-};
+const X = 99;
+const W = 1770;
 
-const when = (iso) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-const TD = { padding: "11px 16px", fontSize: 14, color: "rgb(60,60,60)", borderBottom: "1px solid rgb(245,245,245)", verticalAlign: "top" };
-const TH = { textAlign: "left", padding: "10px 16px", fontWeight: 500, fontSize: 12, letterSpacing: "0.4px", textTransform: "uppercase", color: "rgb(144,144,144)", borderBottom: "1px solid rgb(238,238,238)", position: "sticky", top: 0, background: "rgb(250,250,250)" };
+function dayHeading(iso) {
+  const d = new Date(iso);
+  const start = (t) => new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
+  const diff = Math.round((start(new Date()) - start(d)) / 86400000);
+  if (diff === 0) return "Today";
+  if (diff === 1) return "Yesterday";
+  return d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+}
 
 export default function ActivityScreen() {
   const user = useRequireUser();
@@ -54,63 +49,78 @@ export default function ActivityScreen() {
   React.useEffect(() => { if (user) load(); }, [user, load]);
 
   const mine = (albums || []).filter((a) => albumRole(a, user) !== "viewer");
+  const groups = [];
+  for (const e of events) {
+    const label = dayHeading(e.createdAt);
+    if (groups.at(-1)?.label !== label) groups.push({ label, items: [] });
+    groups.at(-1).items.push(e);
+  }
+  const failed = events.filter((e) => e.action === "LOGIN_FAILED").length;
+  const refused = events.filter((e) => e.action === "ACCESS_DENIED").length;
 
   return (
     <Stage width={1920} height={1080}>
       <DashboardFrame active="activity" crumb="Activity" user={user}>
-        <h1 style={{ position: "absolute", left: 93, top: 66, margin: 0, fontFamily: "var(--font-compact)", fontWeight: 500, fontSize: 32, letterSpacing: "-0.5px", color: "rgb(0,0,0)" }}>Activity</h1>
-        <div style={{ position: "absolute", left: 95, top: 112, fontWeight: 300, fontSize: 14, color: error ? "rgb(236,40,78)" : "rgb(150,150,150)" }}>
-          {error || "Your actions, sign-ins to your account, and everything on your albums."}
-        </div>
-        <label style={{ position: "absolute", right: 51, top: 74, display: "flex", alignItems: "center", gap: 10, fontFamily: "var(--font-compact)", fontSize: 13, color: "rgb(120,120,120)" }}>
-          Album
-          <select value={albumId} onChange={(e) => setAlbumId(e.target.value)} style={{ height: 34, minWidth: 220, padding: "0 10px", borderRadius: 8, border: "0.8px solid rgb(225,225,225)", background: "#fff", fontFamily: "inherit", fontSize: 13 }}>
-            <option value="">All activity</option>
-            {mine.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}
-          </select>
-        </label>
-
-        <div style={{ position: "absolute", left: 99, top: 148, width: 1770, height: 900, overflowY: "auto", borderRadius: 20, background: "rgb(250,250,250)", boxShadow: "inset 0 0 0 1px rgb(248,242,242)" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "var(--font-body)" }}>
-            <thead>
-              <tr>
-                <th style={{ ...TH, width: 200 }}>When</th>
-                <th style={{ ...TH, width: 170 }}>Type</th>
-                <th style={{ ...TH, width: 240 }}>Who</th>
-                <th style={TH}>What</th>
-                <th style={{ ...TH, width: 180 }}>From</th>
-              </tr>
-            </thead>
-            <tbody>
-              {events.map((e) => {
-                const a = ACTIONS[e.action] || { label: e.action, icon: "clipboard-list", color: "rgb(120,120,120)" };
-                const who = e.actorId && e.actorId === user?.id ? "You" : e.actorName || "Someone";
-                return (
-                  <tr key={e.id}>
-                    <td style={{ ...TD, color: "rgb(130,130,130)", whiteSpace: "nowrap" }}>{when(e.createdAt)}</td>
-                    <td style={TD}>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: a.color, fontWeight: 500 }}>
-                        <Icon name={a.icon} size={16} />{a.label}
-                      </span>
-                    </td>
-                    <td style={TD}>{e.action === "LOGIN_FAILED" ? <span title="What was typed as the username or email">“{e.actorName}”</span> : who}</td>
-                    <td style={TD}>{e.summary}</td>
-                    <td style={{ ...TD, color: "rgb(150,150,150)", fontFamily: "var(--font-compact)", fontSize: 12 }}>{e.ip || ""}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          <div style={{ padding: 18, textAlign: "center" }}>
-            {loading ? (
-              <span style={{ fontSize: 13, color: "rgb(150,150,150)" }}>Loading…</span>
-            ) : next ? (
-              <button onClick={() => load(next)} style={{ height: 34, padding: "0 18px", borderRadius: 1441, border: "0.8px solid rgb(225,225,225)", background: "#fff", fontFamily: "var(--font-compact)", fontSize: 13, cursor: "pointer" }}>Load older</button>
-            ) : (
-              <span style={{ fontSize: 13, color: "rgb(180,180,180)" }}>{events.length ? "That's everything." : "Nothing here yet."}</span>
+        <div style={{ position: "absolute", left: X, top: 62, width: W, display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
+          <div>
+            <h1 style={{ margin: 0, fontFamily: "var(--font-compact)", fontWeight: 600, fontSize: 30, letterSpacing: "-0.6px", color: "rgb(0,0,0)" }}>Activity</h1>
+            <div style={{ marginTop: 6, fontSize: 14, color: error ? C.red : C.muted }}>
+              {error || "Your actions, sign-ins to your account, and everything on your albums."}
+            </div>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            {(failed > 0 || refused > 0) && (
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 34, padding: "0 12px", borderRadius: 17, background: "rgb(255,246,236)", color: C.amber, fontSize: 13 }}>
+                <Glyph name="alert" size={15} />
+                {[failed && `${failed} failed sign-in${failed === 1 ? "" : "s"}`, refused && `${refused} refused action${refused === 1 ? "" : "s"}`].filter(Boolean).join(" · ")} shown
+              </span>
             )}
+            <label style={{ display: "flex", alignItems: "center", gap: 10, fontFamily: "var(--font-compact)", fontSize: 13, color: C.muted }}>
+              Album
+              <select value={albumId} onChange={(e) => setAlbumId(e.target.value)} style={{ height: 38, minWidth: 240, padding: "0 12px", borderRadius: 10, border: `1px solid ${C.line}`, background: "#fff", fontFamily: "inherit", fontSize: 13.5, color: C.text }}>
+                <option value="">All activity</option>
+                {mine.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}
+              </select>
+            </label>
           </div>
         </div>
+
+        <Card style={{ left: X, top: 140, width: W, height: 910, padding: "6px 28px 20px", overflowY: "auto" }}>
+          {groups.map((g) => (
+            <div key={g.label}>
+              <div style={{ position: "sticky", top: 0, zIndex: 1, padding: "16px 0 8px", background: "#fff", fontSize: 12, fontWeight: 600, letterSpacing: "0.4px", textTransform: "uppercase", color: C.muted }}>{g.label}</div>
+              {g.items.map((e) => {
+                const a = actionMeta(e.action);
+                const who = e.action === "LOGIN_FAILED" ? null : e.actorId && e.actorId === user?.id ? "You" : e.actorName || "Someone";
+                return (
+                  <div key={e.id} style={{ display: "grid", gridTemplateColumns: "34px 150px 1fr 200px 150px", alignItems: "center", gap: 16, minHeight: 52, borderBottom: "1px solid rgb(245,245,247)" }}>
+                    <span style={{ width: 32, height: 32, borderRadius: "50%", boxShadow: `inset 0 0 0 1px ${C.line}`, color: a.color, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                      <Glyph name={a.icon} size={16} />
+                    </span>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: a.color }}>{a.label}</span>
+                    <span style={{ fontSize: 14, color: C.ink, padding: "8px 0" }}>
+                      {e.summary}
+                      <span style={{ marginLeft: 8, fontSize: 12.5, color: C.muted }}>
+                        {who ? `by ${who}` : <span title="What was typed as the username or email">tried “{e.actorName}”</span>}
+                      </span>
+                    </span>
+                    <span title={fullTime(e.createdAt)} style={{ fontSize: 13, color: C.muted, whiteSpace: "nowrap" }}>{relativeTime(e.createdAt)}</span>
+                    <span title={e.ip ? "IP address (shown only for your own account's events)" : undefined} style={{ fontFamily: "var(--font-compact)", fontSize: 12, color: C.faint, textAlign: "right" }}>{e.ip || ""}</span>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+          <div style={{ padding: 22, textAlign: "center" }}>
+            {loading ? (
+              <span style={{ fontSize: 13, color: C.muted }}>Loading…</span>
+            ) : next ? (
+              <button type="button" onClick={() => load(next)} style={{ height: 36, padding: "0 20px", borderRadius: 1441, border: `1px solid ${C.line}`, background: "#fff", fontFamily: "var(--font-compact)", fontSize: 13, color: C.text, cursor: "pointer" }}>Load older</button>
+            ) : (
+              <span style={{ fontSize: 13, color: C.faint }}>{events.length ? "That's everything." : "Nothing here yet."}</span>
+            )}
+          </div>
+        </Card>
       </DashboardFrame>
     </Stage>
   );

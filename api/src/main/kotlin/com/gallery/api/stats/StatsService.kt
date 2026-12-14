@@ -38,6 +38,20 @@ data class StatsOverview(
     val downloads: SeriesStat,
     /** Face searches across the whole site: a search isn't tied to one album. */
     val faceSearches: SeriesStat,
+    /** One row per album in scope, most viewed (last 7 days) first. */
+    val perAlbum: List<AlbumRow>,
+)
+
+/** Per-album numbers for the dashboard's album table. */
+data class AlbumRow(
+    val albumId: UUID,
+    val photos: Long,
+    val processing: Long,
+    val faces: Long,
+    val views7Days: Long,
+    val viewsAllTime: Long,
+    val downloads7Days: Long,
+    val downloadsAllTime: Long,
 )
 
 data class AlbumStats(
@@ -91,7 +105,36 @@ class StatsService(
             views = series(StatKind.ALBUM_VIEW, albumIds),
             downloads = series(StatKind.PHOTO_DOWNLOAD, albumIds),
             faceSearches = series(StatKind.FACE_SEARCH, null),
+            perAlbum = perAlbum(albumIds),
         )
+    }
+
+    private fun perAlbum(albumIds: List<UUID>): List<AlbumRow> {
+        if (albumIds.isEmpty()) return emptyList()
+        val day = "(s.created_at at time zone :tz)::date"
+        val today = jdbc.sql("select (now() at time zone :tz)::date").param("tz", timeZone).query(LocalDate::class.java).single()
+        return jdbc.sql(
+            """
+            select a.id,
+              (select count(*) from photos p where p.album_id = a.id and p.status in (:visible)) as photos,
+              (select count(*) from photos p where p.album_id = a.id and p.status in (:pending)) as processing,
+              (select count(*) from face_embeddings f join photos p on p.id = f.photo_id where p.album_id = a.id) as faces,
+              (select count(*) from stat_events s where s.album_id = a.id and s.kind = 'ALBUM_VIEW' and $day > :from) as v7,
+              (select count(*) from stat_events s where s.album_id = a.id and s.kind = 'ALBUM_VIEW') as vall,
+              (select count(*) from stat_events s where s.album_id = a.id and s.kind = 'PHOTO_DOWNLOAD' and $day > :from) as d7,
+              (select count(*) from stat_events s where s.album_id = a.id and s.kind = 'PHOTO_DOWNLOAD') as dall
+            from albums a where a.id in (:ids)
+            order by v7 desc, vall desc, a.created_at desc
+            """.trimIndent()
+        ).param("ids", albumIds).param("tz", timeZone).param("from", today.minusDays(7))
+            .param("visible", PhotoStatus.VISIBLE.map { it.name })
+            .param("pending", listOf(PhotoStatus.UPLOADED, PhotoStatus.PROCESSING).map { it.name })
+            .query { rs, _ ->
+                AlbumRow(
+                    rs.getObject("id", UUID::class.java), rs.getLong("photos"), rs.getLong("processing"), rs.getLong("faces"),
+                    rs.getLong("v7"), rs.getLong("vall"), rs.getLong("d7"), rs.getLong("dall"),
+                )
+            }.list()
     }
 
     fun album(albumId: UUID): AlbumStats {

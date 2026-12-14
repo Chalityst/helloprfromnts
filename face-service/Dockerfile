@@ -1,9 +1,8 @@
 FROM python:3.11-slim
 
-# insightface's sdist build needs a C/C++ toolchain (mesh_core_cython ext),
-# and opencv needs libgl/libglib at runtime.
+# No compiler needed: the InsightFace models run directly on ONNX Runtime
+# (see app/face_engine.py). opencv needs libgl/libglib at runtime.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
     libgl1 \
     libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*

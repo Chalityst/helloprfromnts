@@ -11,10 +11,10 @@ import java.util.UUID
 @Table(name = "users")
 class User(
     @Id
-    val id: UUID = UUID.randomUUID(),
+    var id: UUID = UUID.randomUUID(),
 
     @Column(nullable = false, unique = true)
-    val email: String,
+    var email: String,
 
     @Column(nullable = false, unique = true)
     var username: String,
@@ -26,5 +26,5 @@ class User(
     var displayName: String,
 
     @Column(name = "created_at", nullable = false)
-    val createdAt: Instant = Instant.now(),
+    var createdAt: Instant = Instant.now(),
 )

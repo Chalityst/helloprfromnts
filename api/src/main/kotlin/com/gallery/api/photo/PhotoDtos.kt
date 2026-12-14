@@ -1,6 +1,5 @@
 package com.gallery.api.photo
 
-import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
 import java.time.Instant
@@ -8,20 +7,17 @@ import java.util.UUID
 
 data class PresignUploadRequest(
     @field:NotBlank val fileName: String,
+    /** image/jpeg, image/png or image/webp. Signed into the upload URL, so the PUT must send the same type. */
     @field:NotBlank val contentType: String,
     @field:Min(1) val width: Int,
     @field:Min(1) val height: Int,
-    @field:Min(0) val byteSize: Long,
+    @field:Min(1) val byteSize: Long,
 )
 
 data class PresignUploadResponse(
     val photoId: UUID,
     val uploadUrl: String,
     val storageKey: String,
-)
-
-data class ConfirmUploadRequest(
-    @field:Min(0) @field:Max(Long.MAX_VALUE) val byteSize: Long? = null,
 )
 
 data class PhotoResponse(

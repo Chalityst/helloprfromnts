@@ -24,14 +24,24 @@ class FaceSearchService(
      * searching — smooths out a single bad-angle or blurry shot.
      */
     fun searchByFace(selfies: List<MultipartFile>): FaceSearchResponse {
-        if (selfies.isEmpty()) {
+        val files = selfies.filterNot { it.isEmpty }
+        if (files.isEmpty()) {
             throw ApiException(HttpStatus.BAD_REQUEST, "At least one selfie is required")
+        }
+        if (files.size > faceServiceProperties.maxSelfies) {
+            throw ApiException(HttpStatus.BAD_REQUEST, "At most ${faceServiceProperties.maxSelfies} selfies per search")
+        }
+        files.forEach { file ->
+            val type = file.contentType?.lowercase()
+            if (type == null || type !in ALLOWED_SELFIE_TYPES) {
+                throw ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Selfies must be JPEG, PNG or WebP images")
+            }
         }
 
         val queryWarnings = linkedSetOf<String>()
         val embeddings = mutableListOf<FloatArray>()
 
-        for (selfie in selfies) {
+        for (selfie in files) {
             val faces = faceServiceClient.detectFaces(selfie)
             val face = faces.maxByOrNull { it.bbox[2] * it.bbox[3] } ?: continue // largest face in this selfie
 
@@ -43,7 +53,7 @@ class FaceSearchService(
         }
 
         if (embeddings.isEmpty()) {
-            throw ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "No face detected in the uploaded photo(s)")
+            throw ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "No face detected in the uploaded photo(s)")
         }
 
         val queryEmbedding = averageAndNormalize(embeddings)
@@ -53,8 +63,9 @@ class FaceSearchService(
             minSimilarity = faceServiceProperties.matchThreshold,
         )
 
+        val photosById = photoRepository.findAllById(matches.map { it.photoId }).associateBy { it.id }
         val results = matches.mapNotNull { match ->
-            val photo = photoRepository.findById(match.photoId).orElse(null) ?: return@mapNotNull null
+            val photo = photosById[match.photoId] ?: return@mapNotNull null
             FaceSearchResult(
                 photoId = match.photoId,
                 albumId = match.albumId,
@@ -78,5 +89,9 @@ class FaceSearchService(
         val norm = sqrt(sum.sumOf { (it * it).toDouble() }).toFloat()
         if (norm > 0f) for (i in 0 until dim) sum[i] = sum[i] / norm
         return sum
+    }
+
+    private companion object {
+        val ALLOWED_SELFIE_TYPES = setOf("image/jpeg", "image/png", "image/webp")
     }
 }

@@ -4,34 +4,37 @@ Event photo-sharing platform for **DOKKEAWGAMES2027**, the Narathiwat School spo
 Visitors browse team albums and find photos of themselves with **face search** — upload a selfie and
 the site returns every photo you appear in, across all albums. No account needed to browse or search.
 
-> The frontend is being implemented separately. This repo currently contains the backend API,
-> the face-recognition service, and local infrastructure. The design source of truth is the
-> "Helloprfromnts Design System" Claude Design project (from the `helloprfromnts` Figma file).
+> `web/` holds the Next.js frontend, currently static screens built from the design (not yet wired
+> to the API). The design source of truth is the "Helloprfromnts Design System" Claude Design
+> project (from the `helloprfromnts` Figma file).
 
 ## Architecture
 
 ```
 ┌──────────────┐     REST/JSON      ┌───────────────────┐  HTTP   ┌──────────────────────┐
 │   Frontend   │ ─────────────────► │  api/ (Spring     │ ──────► │ face-service/        │
-│ (coming)     │                    │  Boot + Kotlin)   │         │ (FastAPI+InsightFace)│
+│ (web/)       │                    │  Boot + Kotlin)   │         │ (FastAPI+InsightFace)│
 └──────────────┘                    └───────┬───────────┘         └──────────────────────┘
                                             │
                        ┌────────────────────┼──────────────────────┐
                        ▼                    ▼                      ▼
                  PostgreSQL 16          MinIO / S3              Redis
-                 + pgvector          (photo storage)
+                 + pgvector         (or local disk)
 ```
 
 | Component | Stack | Purpose |
 |---|---|---|
-| `api/` | Spring Boot 3.5, Kotlin, Gradle | Auth, albums, photo uploads, face search API |
-| `face-service/` | FastAPI, InsightFace `buffalo_l`, ONNX Runtime (CPU) | Face detection + 512-d embeddings + quality signals |
-| `docker-compose.yml` | Postgres+pgvector, Redis, MinIO, face-service | Local dev infrastructure |
+| `api/` | Spring Boot 4.2, Kotlin 2.5, Gradle 9, JDK 27 | Auth, albums, photo uploads, face search API |
+| `face-service/` | FastAPI, InsightFace `buffalo_l` models on ONNX Runtime (CPU) | Face detection + 512-d embeddings + quality signals |
+| `pixi.toml` / `docker-compose.yml` | Postgres+pgvector, face-service (+ Redis, MinIO in Docker) | Local dev infrastructure, native or Docker |
+| `web/` | Next.js 16, Bun | Frontend |
 
 ## Features
 
 - **Face search, public** — `POST /api/search/face` accepts 1–3 selfies (multiple angles are averaged
   into a steadier query vector), matches against the whole library via pgvector cosine similarity.
+  JPEG/PNG/WebP, 10 MB per selfie, rate-limited per client IP (`FACE_SEARCHES_PER_MINUTE`, default 10,
+  counted in Redis).
 - **Quality signals** — every indexed face carries flags computed by the face service:
   `blurry` (Laplacian variance on the face crop only — background bokeh never triggers it),
   `extreme_angle` (yaw from landmarks), `mask_suspected` (heuristic). Surfaced as warnings on photos
@@ -41,17 +44,51 @@ the site returns every photo you appear in, across all albums. No account needed
 - **Team albums** — each album has a gradient color pair (`colorFrom`/`colorTo`) for the four teams:
   Purple, Green, Yellow, Tangelo.
 - **Direct-to-S3 uploads** — the API issues presigned PUT URLs; clients upload straight to storage,
-  then confirm. Face extraction runs async after confirm (photo status: `PENDING → UPLOADED →
-  PROCESSING → READY`).
+  then confirm. JPEG/PNG/WebP only, up to 30 MB (re-checked against the stored object on confirm).
+  Face extraction runs async after confirm (photo status: `PENDING → UPLOADED → PROCESSING → READY`);
+  only `UPLOADED`/`PROCESSING`/`READY` photos appear in public listings.
 - **Auth** — JWT (access + refresh), register with email + username, log in with either
-  (`identifier` field). BCrypt password hashing.
+  (`identifier` field). Emails are case-insensitive; usernames can't contain `@`. Requests that need
+  a login and don't have a valid access token get `401`. BCrypt password hashing.
 - **CPU-only face recognition** — no GPU required anywhere; InsightFace `buffalo_l` runs on
   ONNX Runtime CPU.
 
 ## Getting started
 
-Prerequisites: Docker Desktop, JDK 21 (see note below), and photos are expected pre-resized to
-~2048px long edge by the uploader.
+Photos are expected pre-resized to ~2048px long edge by the uploader. Two ways to run the stack:
+natively (no Docker; the default setup on the dev machine) or with Docker Compose.
+
+### Running without Docker
+
+Prerequisites: JDK 27 (see note below), [pixi](https://pixi.sh) (`winget install prefix-dev.pixi`),
+[Bun](https://bun.sh) (`winget install Oven-sh.Bun`), and a Redis-compatible server on
+`localhost:6379` — on Windows, [Memurai](https://www.memurai.com) or Microsoft Garnet. No admin
+rights or C compiler needed: pixi installs PostgreSQL 16 + pgvector and the face service's Python
+into `./.pixi` from conda-forge/PyPI.
+
+```powershell
+pixi install          # first time: Postgres, pgvector, Python + face-service deps
+pixi run db-init      # first time: creates .local/pgdata (user/db/password: gallery) and starts it
+
+# Each in its own terminal (or start them from the Claude app's preview: db, face-service, api, web):
+pixi run db           # Postgres on :5432 (or `pixi run db-start` / `db-stop` to run it in the background)
+pixi run face-service # :8000 - downloads the buffalo_l models (~280 MB) on first start
+pixi run api          # :8080 - Spring profile "local"
+cd web; bun run --bun dev   # :3000
+```
+
+The `local` Spring profile (`application-local.yml`) stores photos on disk in `.local/storage`
+instead of MinIO: the API hands out short-lived signed upload URLs on itself
+(`PUT /api/storage/upload/...`) and serves files from `/files/...`, so clients use the same
+presign → PUT → confirm flow either way. Everything local lives in the git-ignored `.local/` and `.pixi/`.
+
+conda-forge's Windows PostgreSQL has no `uuid-ossp` module, so `db-init` installs a SQL-only
+stand-in that maps `uuid_generate_v4()` to the built-in `gen_random_uuid()`. Run `pixi run db-init`
+again after anything recreates `.pixi/` (it only re-adds that stand-in to an existing cluster).
+
+### Running with Docker
+
+Prerequisites: Docker Desktop, JDK 27, Bun.
 
 ```bash
 # 1. Infrastructure: Postgres+pgvector, Redis, MinIO (bucket auto-created), face-service
@@ -60,6 +97,11 @@ docker compose up -d
 # 2. Backend API (http://localhost:8080)
 cd api
 ./gradlew bootRun
+
+# 3. Web app (http://localhost:3000)
+cd web
+bun install
+bun run --bun dev
 ```
 
 First `docker compose up` builds the face-service image and downloads the InsightFace model
@@ -67,9 +109,19 @@ First `docker compose up` builds the face-service image and downloads the Insigh
 
 ### JDK note
 
-`api/gradle.properties` pins `org.gradle.java.home` to a local JDK 21 path. The Kotlin Gradle
-plugin (1.9.x) cannot run on very new JDKs (25/26) — point that property at any JDK 21 install
-on your machine.
+The API builds and runs on JDK 27 (Gradle 9.9, Kotlin 2.5). `api/gradle.properties` pins
+`org.gradle.java.home` to a local JDK 27 path — point it at your own install. The `gradlew`
+launcher itself also needs `JAVA_HOME` set (or `java` on `PATH`); `pixi run api` sets it from
+`gradle.properties` for you. Spring Boot 4.2 (Spring Framework 7, Hibernate 7, Jackson 3)
+compiles to Java 27 bytecode.
+
+### Face service models
+
+The face service runs InsightFace's `buffalo_l` ONNX models (SCRFD detector + ArcFace recognizer)
+directly on ONNX Runtime — it doesn't use the `insightface` Python package, which is source-only on
+PyPI and needs a C/C++ compiler to install. `app/face_engine.py` ports the package's detection,
+alignment and normalization steps, so embeddings match what the package produced. Models are
+cached under `$INSIGHTFACE_HOME/models/` (`.local/insightface` when run through pixi).
 
 ### Configuration
 
@@ -80,6 +132,8 @@ All settings live in `api/src/main/resources/application.yml` with local-dev def
 |---|---|
 | `DB_HOST` `DB_PORT` `DB_NAME` `DB_USER` `DB_PASSWORD` | PostgreSQL (needs `pgvector` extension) |
 | `STORAGE_ENDPOINT` `STORAGE_BUCKET` `STORAGE_ACCESS_KEY` `STORAGE_SECRET_KEY` `STORAGE_PUBLIC_BASE_URL` | S3-compatible storage (AWS S3 / Cloudflare R2 / MinIO) |
+| `SPRING_PROFILES_ACTIVE=local` | Disk storage instead of S3 (`STORAGE_LOCAL_DIR`, `API_BASE_URL`) — see "Running without Docker" |
+| `FACE_SEARCHES_PER_MINUTE` | Face searches per client IP per minute (default 10; `0` disables) |
 | `JWT_SECRET` | HMAC secret for tokens (set a real one in production) |
 | `FACE_SERVICE_URL` | Face service base URL (default `http://localhost:8000`) |
 | `REDIS_HOST` `REDIS_PORT` | Redis |
@@ -97,19 +151,29 @@ Public (no auth):
 | `GET /api/albums/{id}` | One album |
 | `GET /api/albums/{id}/photos` | Photos in an album (with `qualityWarnings`) |
 | `GET /api/photos/random?limit=N` | Random ready photos (home slideshow) |
-| `POST /api/search/face` | multipart `selfies` (1+ files) → `{results:[{photoId, albumId, photoUrl, confidence}], queryWarnings}` |
+| `POST /api/search/face` | multipart `selfies` (1–3 files) → `{results:[{photoId, albumId, photoUrl, confidence}], queryWarnings}`, best match first |
 | `POST /api/auth/register` / `POST /api/auth/login` | Register / login (`identifier` = username or email) |
+| `POST /api/auth/refresh` | `{refreshToken}` → new access + refresh tokens |
+| `POST /api/albums/{id}/views` / `POST /api/photos/{id}/downloads` | Count a view / download (`204`; once per visitor per 30 / 10 minutes) |
+| `GET /api/albums/{id}/stats` | `{views, downloads, faces}`; views and downloads as `{last7Days, previous7Days, allTime, daily[14]}` |
 
 Authenticated (Bearer token):
 
 | Endpoint | Description |
 |---|---|
 | `POST /api/albums` | Create album (`title`, optional `colorFrom`/`colorTo` hex) |
-| `PUT /api/albums/{id}` / `DELETE /api/albums/{id}` | Update / delete album |
-| `POST /api/albums/{id}/photos/presign` | Get presigned S3 PUT URL (`fileName`, `contentType`, `width`, `height`, `byteSize`) |
-| `POST /api/albums/{id}/photos/{photoId}/confirm` | Confirm upload; triggers async face indexing |
+| `PUT /api/albums/{id}` / `DELETE /api/albums/{id}` | Update / delete album (**owner only**) |
+| `POST /api/albums/{id}/members` / `DELETE /api/albums/{id}/members/{userId}` | Add a photographer to the album team (`{userId}`, owner only) / remove one (owner, or a member leaving) |
+| `POST /api/albums/{id}/photos/presign` | Get presigned S3 PUT URL (`fileName`, `contentType`, `width`, `height`, `byteSize`); the PUT must send the same `Content-Type` |
+| `POST /api/albums/{id}/photos/{photoId}/confirm` | Confirm upload (once; `409` if repeated); triggers async face indexing |
 | `DELETE /api/albums/{id}/photos/{photoId}` | Delete photo (storage + embeddings) |
 | `GET /api/auth/me` | Current user |
+| `GET /api/users` | Photographers: name, join date, owned / team albums, picture count (no emails) |
+| `GET /api/stats/overview` | The signed-in photographer's albums: totals, faces, views, downloads, face searches |
+| `GET /api/audit?before&limit&albumId` | Audit log, newest first, paged by `nextBefore`: your actions, your account (logins, failed logins) and everything on albums you own or are on the team of. IPs only on your own rows |
+
+Album roles: the **owner** edits, deletes and manages the team; **team members** upload and delete
+pictures; everyone else is refused with `403` (and the refusal is audited).
 
 ## Database
 
@@ -119,6 +183,9 @@ Flyway migrations in `api/src/main/resources/db/migration/`:
 - **V2** — per-face quality columns (blur score, yaw, mask-suspected, detection score)
 - **V3** — unique `username` on users (backfilled from email local part)
 - **V4** — album team colors `color_from` / `color_to`
+- **V5** — case-insensitive unique email (`lower(email)` index; existing emails lowercased)
+- **V6** — `album_members` (teams), `stat_events` (views, downloads, face searches), `audit_events`
+- **V7** — `audit_events.album_owner_id`, so an owner keeps the history of an album after deleting it
 
 ## Design
 

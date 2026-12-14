@@ -7,29 +7,39 @@
 import React from "react";
 import { useRouter } from "next/navigation";
 import { ButtonLiquidGlass, Icon } from "../../ds";
+import { listAlbums, formatDate } from "../../lib/api";
+import { useLoad } from "../../lib/hooks";
 
 const Glyph = ({ name, size }) => <Icon name={name} size={size} style={{ display: "block" }} />;
 
-const en = { en: true, thai: false };
-const th = { en: false, thai: true };
+// Thai titles use the Thai face/metrics from the template; everything else the Latin ones.
+const isThai = (s) => /[฀-๿]/.test(s);
 
-const ALBUMS = [
-  { title: "DOKKEAW GAMES 2026", place: "Narathiwat School.", date: "22 July 2026", ...en },
-  { title: "DOKKEAW GAMES 2027", place: "Narathiwat School.", date: "22 July 2026", ...en },
-  { title: "กิจกรรมทำอาหาร", place: "Narathiwat School.", date: "25 July 2026", ...th },
-  { title: "กิจกรรมวิ่งบนนราธิวาส ในเนื่องวันหิวขนม แห่งชาติ", place: "หาดนราทัศน์ สวนหลวง..", date: "28 July 2026", ...th },
-  ...Array.from({ length: 20 }, () => ({ title: "", place: "", date: "", ...en })),
-];
+/** API album → the fields the tile template uses. "place" carries the picture count (albums have no location). */
+const toTile = (album) => ({
+  id: album.id,
+  title: album.title,
+  place: `${album.photoCount} ${album.photoCount === 1 ? "picture" : "pictures"}`,
+  date: formatDate(album.createdAt),
+  cover: album.coverPhotoUrl,
+  colors: [album.colorFrom, album.colorTo],
+  thai: isThai(album.title),
+  en: !isThai(album.title),
+});
 
 // px → cqw, based on the tile's native 261.915px width (100cqw).
 const cq = (px) => `${(px / 261.915 * 100).toFixed(3)}cqw`;
 
-function AlbumTile({ a }) {
+function AlbumTile({ a, onClick }) {
   return (
-    <div style={{ containerType: "inline-size", aspectRatio: "261.915 / 208" }}>
+    <div onClick={onClick} style={{ containerType: "inline-size", aspectRatio: "261.915 / 208", cursor: onClick ? "pointer" : undefined }}>
       <div style={{ position: "relative", width: "100%", height: "100%" }}>
         <div style={{ position: "absolute", left: 0, top: 0, width: "100%", height: cq(196.22), borderRadius: cq(6.91525), background: "rgb(255,255,255)", boxShadow: `0px ${cq(0.864)} ${cq(1.037)} 0px rgba(0,0,0,0.15)` }}></div>
-        <div style={{ position: "absolute", left: 0, top: 0, width: "100%", height: cq(165.102), borderRadius: `${cq(6.91525)} ${cq(6.91525)} 0 0`, background: "rgb(237,237,237)" }}></div>
+        <div style={{ position: "absolute", left: 0, top: 0, width: "100%", height: cq(165.102), borderRadius: `${cq(6.91525)} ${cq(6.91525)} 0 0`, background: "rgb(237,237,237)", overflow: "hidden" }}>
+          {a.cover ? <img src={a.cover} alt={a.title} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}
+        </div>
+        {/* Team colour strip along the bottom of the cover */}
+        {a.colors ? <div style={{ position: "absolute", left: 0, top: cq(162.102), width: "100%", height: cq(3), background: `linear-gradient(90deg, ${a.colors[0]}, ${a.colors[1]})` }}></div> : null}
         {a.thai ? (
           <span style={{ position: "absolute", left: cq(10), top: cq(171), width: cq(150), fontFamily: "var(--font-thai)", fontWeight: 600, fontSize: cq(8), lineHeight: cq(10), letterSpacing: cq(-0.5), color: "rgb(0,0,0)" }}>{a.title}</span>
         ) : null}
@@ -50,6 +60,8 @@ function AlbumTile({ a }) {
 
 export default function AlbumsScreen() {
   const router = useRouter();
+  const { data: albums, error, loading } = useLoad(listAlbums, []);
+  const tiles = (albums || []).map(toTile);
   return (
     <div className="albums-page">
       <style>{`
@@ -91,7 +103,7 @@ export default function AlbumsScreen() {
       <div className="albums-body">
         <aside className="albums-rail">
           <div style={{ fontFamily: "var(--font-compact)", fontWeight: 300, fontSize: 14, color: "rgb(130,130,130)" }}>General</div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "14px 0", color: "rgba(0,0,0,0.65)" }}>
+          <div onClick={() => router.push("/")} style={{ display: "flex", alignItems: "center", gap: 10, margin: "14px 0", color: "rgba(0,0,0,0.65)", cursor: "pointer" }}>
             <Icon name="house" size={22} />
             <span style={{ fontFamily: "var(--font-compact)", fontWeight: 300, fontSize: 14, color: "rgb(60,60,60)" }}>Home</span>
           </div>
@@ -99,9 +111,16 @@ export default function AlbumsScreen() {
         </aside>
 
         <main className="albums-main">
-          <div style={{ fontFamily: "var(--font-compact)", fontWeight: 400, fontSize: 16, color: "rgb(148,148,148)" }}>All Albums</div>
+          <div style={{ fontFamily: "var(--font-compact)", fontWeight: 400, fontSize: 16, color: "rgb(148,148,148)" }}>
+            All Albums{albums ? ` · ${albums.length}` : ""}
+          </div>
+          {error ? (
+            <div style={{ marginTop: 22, fontFamily: "var(--font-compact)", fontSize: 14, color: "rgb(236,40,78)" }}>{error.message}</div>
+          ) : !loading && tiles.length === 0 ? (
+            <div style={{ marginTop: 22, fontFamily: "var(--font-compact)", fontSize: 14, color: "rgb(150,150,150)" }}>No albums yet — photographers add them from the dashboard.</div>
+          ) : null}
           <div className="albums-grid">
-            {ALBUMS.map((a, i) => <AlbumTile key={i} a={a} />)}
+            {tiles.map((a) => <AlbumTile key={a.id} a={a} onClick={() => router.push(`/albums/${a.id}`)} />)}
           </div>
         </main>
       </div>

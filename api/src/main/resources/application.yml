@@ -24,9 +24,10 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
 
+  # Multipart only carries face-search selfies (photo uploads go straight to storage).
   servlet:
     multipart:
-      max-file-size: 30MB
+      max-file-size: 10MB
       max-request-size: 30MB
 
 server:
@@ -48,10 +49,13 @@ app:
     access-key: ${STORAGE_ACCESS_KEY:gallery}
     secret-key: ${STORAGE_SECRET_KEY:gallery123}
     public-base-url: ${STORAGE_PUBLIC_BASE_URL:http://localhost:9000/gallery-photos}
+    max-upload-bytes: 31457280 # 30 MB
 
   face-service:
     base-url: ${FACE_SERVICE_URL:http://localhost:8000}
     match-threshold: 0.45
+    max-selfies: 3
+    searches-per-minute: ${FACE_SEARCHES_PER_MINUTE:10}
 
 management:
   endpoints:

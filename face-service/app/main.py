@@ -36,9 +36,12 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+# Deliberately a plain `def`: FastAPI runs it in its worker thread pool. As an
+# `async def`, the CPU-bound inference below blocked the event loop, so requests
+# (and /health) were served strictly one at a time.
 @app.post("/embed", response_model=EmbedResponse)
-async def embed(file: UploadFile = File(...)) -> EmbedResponse:
-    image_bytes = await file.read()
+def embed(file: UploadFile = File(...)) -> EmbedResponse:
+    image_bytes = file.file.read()
     if not image_bytes:
         raise HTTPException(status_code=400, detail="Empty file")
 

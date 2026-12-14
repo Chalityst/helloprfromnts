@@ -4,6 +4,8 @@ import com.gallery.api.security.JwtAuthFilter
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpMethod
+import org.springframework.http.HttpStatus
+import org.springframework.security.web.authentication.HttpStatusEntryPoint
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
@@ -27,14 +29,24 @@ class SecurityConfig(private val jwtAuthFilter: JwtAuthFilter) {
             .cors { it.configurationSource(corsConfigurationSource()) }
             .csrf { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
+            // Missing/expired token -> 401 (not Spring's default 403), so clients know to refresh.
+            .exceptionHandling { it.authenticationEntryPoint(HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)) }
             .authorizeHttpRequests { auth ->
                 auth
-                    .requestMatchers("/api/auth/**", "/actuator/health").permitAll()
+                    .requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/refresh", "/actuator/health").permitAll()
+                    // Spring forwards unhandled errors here; without this a 500 reaches the client as an empty 401.
+                    .requestMatchers("/error").permitAll()
                     // Shared public gallery: anyone can browse albums/photos and search by face.
-                    // Creating/uploading/deleting still requires a signed-in account.
+                    // Changing anything requires a signed-in account, and the album owner or team (AlbumAccess).
                     .requestMatchers(HttpMethod.GET, "/api/albums/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/photos/**").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/search/face").permitAll()
+                    // Visitor counters behind the dashboard statistics (deduplicated per visitor).
+                    .requestMatchers(HttpMethod.POST, "/api/albums/*/views", "/api/photos/*/downloads").permitAll()
+                    // Local storage (app.storage.provider=local): uploads are authorized by the
+                    // signed URL the API issued; photo files are public, like the S3 bucket.
+                    .requestMatchers(HttpMethod.PUT, "/api/storage/upload/**").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/files/**").permitAll()
                     .anyRequest().authenticated()
             }
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter::class.java)

@@ -11,10 +11,10 @@ import java.util.UUID
 @Table(name = "albums")
 class Album(
     @Id
-    val id: UUID = UUID.randomUUID(),
+    var id: UUID = UUID.randomUUID(),
 
     @Column(name = "owner_id", nullable = false)
-    val ownerId: UUID,
+    var ownerId: UUID,
 
     @Column(nullable = false)
     var title: String,
@@ -33,7 +33,7 @@ class Album(
     var colorTo: String = "#0ea5e9",
 
     @Column(name = "created_at", nullable = false)
-    val createdAt: Instant = Instant.now(),
+    var createdAt: Instant = Instant.now(),
 
     @Column(name = "updated_at", nullable = false)
     var updatedAt: Instant = Instant.now(),

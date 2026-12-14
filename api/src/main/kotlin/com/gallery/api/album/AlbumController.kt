@@ -27,16 +27,25 @@ class AlbumController(private val albumService: AlbumService) {
     fun create(@Valid @RequestBody request: CreateAlbumRequest): ResponseEntity<AlbumResponse> =
         ResponseEntity.ok(albumService.create(CurrentUser.get().id, request))
 
+    /** Owner only. */
     @PutMapping("/{albumId}")
-    fun update(@PathVariable albumId: UUID, @Valid @RequestBody request: UpdateAlbumRequest): AlbumResponse {
-        CurrentUser.get() // any signed-in user may edit
-        return albumService.update(albumId, request)
-    }
+    fun update(@PathVariable albumId: UUID, @Valid @RequestBody request: UpdateAlbumRequest): AlbumResponse =
+        albumService.update(CurrentUser.get().id, albumId, request)
 
+    /** Owner only. */
     @DeleteMapping("/{albumId}")
     fun delete(@PathVariable albumId: UUID): ResponseEntity<Void> {
-        CurrentUser.get() // any signed-in user may delete
-        albumService.delete(albumId)
+        albumService.delete(CurrentUser.get().id, albumId)
         return ResponseEntity.noContent().build()
     }
+
+    /** Owner only: add a photographer to the album's team. */
+    @PostMapping("/{albumId}/members")
+    fun addMember(@PathVariable albumId: UUID, @Valid @RequestBody request: AddMemberRequest): AlbumResponse =
+        albumService.addMember(CurrentUser.get().id, albumId, request.userId!!)
+
+    /** Owner, or the member themself (leaving the team). */
+    @DeleteMapping("/{albumId}/members/{userId}")
+    fun removeMember(@PathVariable albumId: UUID, @PathVariable userId: UUID): AlbumResponse =
+        albumService.removeMember(CurrentUser.get().id, albumId, userId)
 }

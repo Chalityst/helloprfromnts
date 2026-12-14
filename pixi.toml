@@ -1,0 +1,32 @@
+# Native (no-Docker) local dev environment: PostgreSQL + pgvector and the
+# face service's Python, all from conda-forge/PyPI into ./.pixi — no admin
+# rights or C compiler needed. See "Running without Docker" in README.md.
+[workspace]
+name = "helloprfromnts"
+channels = ["conda-forge"]
+platforms = ["win-64"]
+
+[dependencies]
+postgresql = "16.*" # conda-forge's pgvector for Windows is built against 16
+pgvector = ">=0.8"
+python = "3.11.*"
+
+# Mirrors face-service/requirements.txt.
+[pypi-dependencies]
+fastapi = "==0.115.6"
+uvicorn = { version = "==0.34.0", extras = ["standard"] }
+python-multipart = "==0.0.20"
+onnxruntime = "==1.20.1"
+opencv-python-headless = "==4.10.0.84"
+numpy = "==1.26.4"
+
+[tasks]
+# First run only: creates the cluster in .local/pgdata with the gallery user/db.
+db-init = { cmd = "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/db-init.ps1" }
+# `db` runs Postgres in the foreground (Ctrl+C stops it); db-start/db-stop run it in the background.
+db = { cmd = "postgres -D .local/pgdata -p 5432" }
+db-start ={ cmd = "pg_ctl -D .local/pgdata -l .local/postgres.log -o \"-p 5432\" start" }
+db-stop = { cmd = "pg_ctl -D .local/pgdata stop" }
+api = { cmd = "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-api.ps1" }
+# Downloads the buffalo_l models (~280 MB) into .local/insightface on first start.
+face-service = { cmd = "python -m uvicorn app.main:app --host 127.0.0.1 --port 8000", cwd = "face-service", env = { INSIGHTFACE_HOME = "$PIXI_PROJECT_ROOT/.local/insightface" } }

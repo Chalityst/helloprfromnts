@@ -1,0 +1,10 @@
+# Native (no-Docker) profile: SPRING_PROFILES_ACTIVE=local
+# Postgres from `pixi run db-start` (same port/credentials as the Docker setup),
+# Redis-compatible server on localhost:6379 (e.g. Memurai), face service from
+# `pixi run face-service`, and photos stored on disk instead of MinIO.
+app:
+  storage:
+    provider: local
+    local-dir: ${STORAGE_LOCAL_DIR:../.local/storage}
+    local-api-base-url: ${API_BASE_URL:http://localhost:8080}
+    public-base-url: ${API_BASE_URL:http://localhost:8080}/files

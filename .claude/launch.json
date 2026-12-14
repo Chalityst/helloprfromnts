@@ -3,24 +3,28 @@
   "configurations": [
     {
       "name": "web",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["run", "--bun", "dev"],
       "cwd": "web",
       "port": 3000
     },
     {
-      "name": "infra",
-      "runtimeExecutable": "docker",
-      "runtimeArgs": ["compose", "up"],
-      "port": 8000,
-      "autoPort": false
+      "name": "api",
+      "runtimeExecutable": "pixi",
+      "runtimeArgs": ["run", "api"],
+      "port": 8080
     },
     {
-      "name": "api",
-      "runtimeExecutable": ".\\gradlew.bat",
-      "runtimeArgs": ["bootRun"],
-      "cwd": "api",
-      "port": 8080
+      "name": "face-service",
+      "runtimeExecutable": "pixi",
+      "runtimeArgs": ["run", "face-service"],
+      "port": 8000
+    },
+    {
+      "name": "db",
+      "runtimeExecutable": "pixi",
+      "runtimeArgs": ["run", "db"],
+      "port": 5432
     }
   ]
 }

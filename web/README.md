@@ -2,17 +2,35 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-First, run the development server:
+This project uses [Bun](https://bun.sh) as its package manager and runtime (lockfile: `bun.lock`).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+bun install
+bun run --bun dev     # dev server
+bun run --bun build   # production build
 ```
+
+`--bun` runs Next.js on Bun's runtime instead of Node, so Node.js doesn't need to be installed.
+`dev` uses webpack (`next dev --webpack`): under Bun's runtime, Turbopack's HMR panics with
+"Next.js package not found" and the page reloads in a loop. The production build still uses Turbopack.
+Don't run `build` while the dev server is up: both write to `.next/`.
+
+### Talking to the API
+
+The app calls the Spring Boot API straight from the browser. Set its URL in `.env.local`
+(see `.env.example`); the default is `http://localhost:8080`. The API allows CORS from any
+`http://localhost:*` origin.
+
+- `lib/api.js`: the API client. Tokens live in `localStorage`. A 401 triggers one
+  `/api/auth/refresh`; if that fails, the session is cleared.
+- `lib/hooks.js`: `useSession`, `useRequireUser` (dashboard guard → `/login`), `useLoad`, `useToast`, `useEscape`.
+- Public: `/` (newest albums), `/albums`, `/albums/[id]` (gallery + face search), `/gallery` (random highlights).
+- Signed in: `/login` (log in or create an account), `/dashboard`, `/dashboard/albums` (create),
+  `/dashboard/album/[id]` (upload by click, drop or paste; select and delete; edit or delete the album;
+  manage its team; what shows depends on your role: owner, team or view only),
+  `/dashboard/activity` (audit log), `/dashboard/team` (photographers).
+- Security headers (CSP, nosniff, Referrer-Policy, frame-ancestors) are set in `next.config.ts`;
+  set `NEXT_PUBLIC_MEDIA_ORIGIN` when photos are served from S3 or a CDN, or images will be blocked.
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 

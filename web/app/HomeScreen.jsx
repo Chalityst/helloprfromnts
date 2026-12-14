@@ -8,6 +8,8 @@ import { useRouter } from "next/navigation";
 import { Stage } from "./Stage";
 import { Reveal } from "./Reveal";
 import { ButtonLiquidGlass, EventBadge, AlbumCard, Icon } from "../ds";
+import { listAlbums } from "../lib/api";
+import { useLoad } from "../lib/hooks";
 
 // The .dc.html source sets these as SF Symbols glyphs (􀉬 U+10026C, 􀏆 U+1003C6,
 // 􀆊 U+10018A). Those are Apple private-use codepoints that render as missing-
@@ -15,13 +17,12 @@ import { ButtonLiquidGlass, EventBadge, AlbumCard, Icon } from "../ds";
 // Lucide-style icon set instead.
 const Glyph = ({ name, size }) => <Icon name={name} size={size} style={{ display: "block" }} />;
 
-const ALBUM_DESC =
-  "Sport game event placed on Narathiwat School. Contains Green, Yellow, Purple and Tangalo Team.";
-
 export default function HomeScreen() {
   const router = useRouter();
   const onLogin = () => router.push("/login");
   const onAlbums = () => router.push("/albums");
+  const { data: albums } = useLoad(listAlbums, []);
+  const previews = (albums || []).slice(0, 4);
 
   return (
     <Stage width={1920} height={3382}>
@@ -108,10 +109,24 @@ export default function HomeScreen() {
 
         {/* Album previews */}
         <div style={{ position: "absolute", left: 262, top: 1205, display: "grid", gridTemplateColumns: "668px 668px", gap: "42px 70px" }}>
-          <Reveal><AlbumCard title="DOKKEAW GAMES 2026" description={ALBUM_DESC} image="/assets/photos/album_dokkeaw.png" badges={[{ label: "EVENT", color: "pink" }]} /></Reveal>
-          <Reveal><AlbumCard title="Basketball" description={ALBUM_DESC} image="/assets/photos/album_basketball.png" badges={[{ label: "ACTIVITY", color: "green" }, { label: "YELLOW", color: "yellow" }, { label: "GREEN", color: "green" }, { label: "PURPLE", color: "purple" }, { label: "TANGELO", color: "tangelo" }]} /></Reveal>
-          <Reveal><AlbumCard upcoming /></Reveal>
-          <Reveal><AlbumCard upcoming /></Reveal>
+          {/* The four slots show the newest albums; unfilled slots stay "Upcoming." */}
+          {Array.from({ length: 4 }, (_, i) => {
+            const a = previews[i];
+            return (
+              <Reveal key={a?.id ?? `upcoming-${i}`}>
+                {a ? (
+                  <div onClick={() => router.push(`/albums/${a.id}`)} style={{ cursor: "pointer" }}>
+                    <AlbumCard
+                      title={a.title.toUpperCase()}
+                      description={a.description || `${a.photoCount} ${a.photoCount === 1 ? "picture" : "pictures"} · Narathiwat School.`}
+                      image={a.coverPhotoUrl || undefined}
+                      badges={[{ label: "EVENT", color: "pink" }]}
+                    />
+                  </div>
+                ) : <AlbumCard upcoming />}
+              </Reveal>
+            );
+          })}
         </div>
 
         {/* See more */}

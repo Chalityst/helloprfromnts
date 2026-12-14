@@ -24,6 +24,11 @@ class AuthController(
     fun login(@Valid @RequestBody request: LoginRequest): ResponseEntity<AuthResponse> =
         ResponseEntity.ok(authService.login(request))
 
+    /** Exchanges a refresh token for a fresh access + refresh token pair. */
+    @PostMapping("/refresh")
+    fun refresh(@Valid @RequestBody request: RefreshRequest): ResponseEntity<AuthResponse> =
+        ResponseEntity.ok(authService.refresh(request))
+
     @GetMapping("/me")
     fun me(): ResponseEntity<UserResponse> {
         val current = CurrentUser.get()

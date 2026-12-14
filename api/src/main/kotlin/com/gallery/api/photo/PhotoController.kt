@@ -19,22 +19,22 @@ class PhotoController(private val photoService: PhotoService) {
     @GetMapping
     fun list(@PathVariable albumId: UUID): List<PhotoResponse> = photoService.listForAlbum(albumId)
 
+    /** Album owner and team. */
     @PostMapping("/presign")
     fun presign(
         @PathVariable albumId: UUID,
         @Valid @RequestBody request: PresignUploadRequest,
     ): PresignUploadResponse = photoService.presignUpload(CurrentUser.get().id, albumId, request)
 
+    /** The photographer who presigned the upload. */
     @PostMapping("/{photoId}/confirm")
-    fun confirm(@PathVariable albumId: UUID, @PathVariable photoId: UUID): PhotoResponse {
-        CurrentUser.get() // any signed-in user may confirm
-        return photoService.confirmUpload(photoId)
-    }
+    fun confirm(@PathVariable albumId: UUID, @PathVariable photoId: UUID): PhotoResponse =
+        photoService.confirmUpload(CurrentUser.get().id, albumId, photoId)
 
+    /** Album owner and team. */
     @DeleteMapping("/{photoId}")
     fun delete(@PathVariable albumId: UUID, @PathVariable photoId: UUID): ResponseEntity<Void> {
-        CurrentUser.get() // any signed-in user may delete
-        photoService.delete(photoId)
+        photoService.delete(CurrentUser.get().id, albumId, photoId)
         return ResponseEntity.noContent().build()
     }
 }

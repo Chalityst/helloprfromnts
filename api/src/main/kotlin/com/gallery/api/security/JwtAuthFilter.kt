@@ -24,7 +24,7 @@ class JwtAuthFilter(
         val header = request.getHeader("Authorization")
         if (header != null && header.startsWith("Bearer ")) {
             val token = header.substring(7)
-            val userId = jwtService.parseUserId(token)
+            val userId = jwtService.parseAccessToken(token)
             if (userId != null && SecurityContextHolder.getContext().authentication == null) {
                 val user = userRepository.findById(userId).orElse(null)
                 if (user != null) {

@@ -22,3 +22,7 @@ face-service/*.egg-info/
 
 # Node
 node_modules/
+
+# Native (no-Docker) dev environment: pixi env, Postgres data, local photo storage, face models
+.pixi/
+.local/

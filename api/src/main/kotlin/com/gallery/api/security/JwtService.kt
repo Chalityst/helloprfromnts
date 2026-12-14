@@ -19,7 +19,7 @@ class JwtService(private val props: JwtProperties) {
         return Jwts.builder()
             .subject(userId.toString())
             .claim("email", email)
-            .claim("type", "access")
+            .claim(TYPE_CLAIM, ACCESS)
             .issuedAt(java.util.Date.from(now))
             .expiration(java.util.Date.from(now.plus(props.accessTokenTtlMinutes, ChronoUnit.MINUTES)))
             .signWith(key)
@@ -30,16 +30,29 @@ class JwtService(private val props: JwtProperties) {
         val now = Instant.now()
         return Jwts.builder()
             .subject(userId.toString())
-            .claim("type", "refresh")
+            .claim(TYPE_CLAIM, REFRESH)
             .issuedAt(java.util.Date.from(now))
             .expiration(java.util.Date.from(now.plus(props.refreshTokenTtlDays, ChronoUnit.DAYS)))
             .signWith(key)
             .compact()
     }
 
-    fun parseUserId(token: String): UUID? =
+    /** User ID from a valid, unexpired *access* token; null for anything else (including refresh tokens). */
+    fun parseAccessToken(token: String): UUID? = parseUserId(token, ACCESS)
+
+    /** User ID from a valid, unexpired *refresh* token; null for anything else. */
+    fun parseRefreshToken(token: String): UUID? = parseUserId(token, REFRESH)
+
+    private fun parseUserId(token: String, expectedType: String): UUID? =
         runCatching {
             val claims = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).payload
+            if (claims[TYPE_CLAIM] != expectedType) return null
             UUID.fromString(claims.subject)
         }.getOrNull()
+
+    private companion object {
+        const val TYPE_CLAIM = "type"
+        const val ACCESS = "access"
+        const val REFRESH = "refresh"
+    }
 }

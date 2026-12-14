@@ -14,23 +14,31 @@ enum class PhotoStatus {
     UPLOADED,     // client confirmed the S3 upload
     PROCESSING,   // face detection/embedding in progress
     READY,        // fully processed, searchable
-    FAILED,
+    FAILED;       // face processing failed (often an undecodable file)
+
+    companion object {
+        /**
+         * Statuses shown in the public gallery: the file is confirmed in storage.
+         * PENDING (never uploaded) and FAILED (likely unreadable) stay hidden.
+         */
+        val VISIBLE: Set<PhotoStatus> = setOf(UPLOADED, PROCESSING, READY)
+    }
 }
 
 @Entity
 @Table(name = "photos")
 class Photo(
     @Id
-    val id: UUID = UUID.randomUUID(),
+    var id: UUID = UUID.randomUUID(),
 
     @Column(name = "album_id", nullable = false)
-    val albumId: UUID,
+    var albumId: UUID,
 
     @Column(name = "owner_id", nullable = false)
-    val ownerId: UUID,
+    var ownerId: UUID,
 
     @Column(name = "storage_key", nullable = false)
-    val storageKey: String,
+    var storageKey: String,
 
     @Column(name = "thumbnail_key")
     var thumbnailKey: String? = null,
@@ -52,5 +60,5 @@ class Photo(
     var takenAt: Instant? = null,
 
     @Column(name = "created_at", nullable = false)
-    val createdAt: Instant = Instant.now(),
+    var createdAt: Instant = Instant.now(),
 )

@@ -266,12 +266,10 @@ export default function DashboardScreen({ albumId }) {
   const warned = list.filter((p) => p.qualityWarnings?.length).length;
   const notFound = album.error?.status === 404 || album.error?.status === 400;
 
-  const crumb = (
-    <>
-      <span onClick={() => router.push("/dashboard/albums")} style={{ cursor: "pointer" }}>Albums</span> / {a?.title ?? "…"}
-      {a && role === "viewer" && <span style={{ marginLeft: 10, fontSize: 12, color: "rgb(170,170,170)" }}>· view only</span>}
-    </>
-  );
+  const crumb = [
+    { label: "Albums", href: "/dashboard/albums" },
+    { label: a?.title ?? "…", note: a && role === "viewer" ? "View only" : undefined },
+  ];
 
   return (
     <Stage width={1920} height={1080}>

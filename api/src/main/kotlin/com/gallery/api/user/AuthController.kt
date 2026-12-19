@@ -16,10 +16,6 @@ class AuthController(
     private val userRepository: UserRepository,
 ) {
 
-    @PostMapping("/register")
-    fun register(@Valid @RequestBody request: RegisterRequest): ResponseEntity<AuthResponse> =
-        ResponseEntity.ok(authService.register(request))
-
     @PostMapping("/login")
     fun login(@Valid @RequestBody request: LoginRequest): ResponseEntity<AuthResponse> =
         ResponseEntity.ok(authService.login(request))
@@ -31,8 +27,12 @@ class AuthController(
 
     @GetMapping("/me")
     fun me(): ResponseEntity<UserResponse> {
-        val current = CurrentUser.get()
-        val user = userRepository.findById(current.id).orElseThrow()
+        val user = userRepository.findById(CurrentUser.get().id).orElseThrow()
         return ResponseEntity.ok(user.toResponse())
     }
+
+    /** Signed in: change your own password (also clears "must change password"). */
+    @PostMapping("/password")
+    fun changePassword(@Valid @RequestBody request: ChangePasswordRequest): ResponseEntity<AuthResponse> =
+        ResponseEntity.ok(authService.changePassword(CurrentUser.get().id, request))
 }

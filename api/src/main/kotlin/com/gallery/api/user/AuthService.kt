@@ -8,7 +8,14 @@ import org.springframework.http.HttpStatus
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.Instant
+import java.util.UUID
 
+/**
+ * Sign-in for username-only accounts. There's no public sign-up: accounts are
+ * created by an admin (AdminService) with a generated password, which the user
+ * replaces at their first sign-in.
+ */
 @Service
 class AuthService(
     private val userRepository: UserRepository,
@@ -18,66 +25,61 @@ class AuthService(
 ) {
 
     @Transactional
-    fun register(request: RegisterRequest): AuthResponse {
-        // Emails are stored lowercase and compared case-insensitively.
-        val email = request.email.trim().lowercase()
-        if (userRepository.existsByEmailIgnoreCase(email)) {
-            throw ApiException(HttpStatus.CONFLICT, "An account with this email already exists")
-        }
-        if (userRepository.existsByUsername(request.username)) {
-            throw ApiException(HttpStatus.CONFLICT, "This username is already taken")
-        }
-        val user = User(
-            email = email,
-            username = request.username,
-            // Spring Security 7 marks encode() nullable; it only returns null for null input.
-            passwordHash = requireNotNull(passwordEncoder.encode(request.password)),
-            displayName = request.displayName,
-        )
-        userRepository.save(user)
-        audit.record(AuditAction.ACCOUNT_CREATED, "Created the account @${user.username}", targetId = user.id, actorId = user.id, actorName = user.displayName)
-        return issueTokens(user)
-    }
-
     fun login(request: LoginRequest): AuthResponse {
-        val identifier = request.identifier.trim()
-        // New usernames can't contain '@', so an identifier with '@' is an email first.
-        // The username fallback only exists for accounts registered before that rule.
-        val user = if ('@' in identifier) {
-            userRepository.findByEmailIgnoreCase(identifier).or { userRepository.findByUsername(identifier) }
-        } else {
-            userRepository.findByUsername(identifier)
-        }.orElse(null)
+        val typed = request.username.trim()
+        val user = userRepository.findByUsername(typed.lowercase()).orElse(null)
 
         if (user == null || !passwordEncoder.matches(request.password, user.passwordHash)) {
-            // Tied to the account when the identifier names one, so its owner sees the attempt.
+            // Tied to the account when the name matches one, so its owner sees the attempt.
             audit.recordAlone(
                 AuditAction.LOGIN_FAILED,
-                if (user != null) "Failed login: wrong password" else "Failed login: no such account",
+                if (user != null) "Failed sign-in: wrong password" else "Failed sign-in: no such account",
                 targetId = user?.id,
                 actorId = null,
-                actorName = identifier.take(255),
+                actorName = typed.take(255),
             )
-            throw invalidCredentials()
+            throw ApiException(HttpStatus.UNAUTHORIZED, "Wrong username or password")
         }
-        audit.record(AuditAction.LOGIN, "Logged in", targetId = user.id, actorId = user.id, actorName = user.displayName)
+        // Only said after the right password, so it doesn't reveal which accounts exist.
+        if (user.disabled) {
+            audit.recordAlone(AuditAction.LOGIN_FAILED, "Sign-in refused: account disabled", targetId = user.id, actorId = null, actorName = typed.take(255))
+            throw ApiException(HttpStatus.FORBIDDEN, "This account is disabled. Ask your administrator.")
+        }
+        user.lastLoginAt = Instant.now()
+        audit.record(AuditAction.LOGIN, "Signed in", targetId = user.id, actorId = user.id, actorName = user.displayName)
         return issueTokens(user)
     }
 
+    @Transactional
     fun refresh(request: RefreshRequest): AuthResponse {
-        val userId = jwtService.parseRefreshToken(request.refreshToken)
-            ?: throw ApiException(HttpStatus.UNAUTHORIZED, "Invalid or expired refresh token")
-        val user = userRepository.findById(userId).orElseThrow {
-            ApiException(HttpStatus.UNAUTHORIZED, "Invalid or expired refresh token")
-        }
+        val invalid = ApiException(HttpStatus.UNAUTHORIZED, "Invalid or expired refresh token")
+        val claims = jwtService.parseRefreshToken(request.refreshToken) ?: throw invalid
+        val user = userRepository.findById(claims.userId).orElseThrow { invalid }
+        // Disabled since, or signed out everywhere by a password change / reset.
+        if (!user.acceptsTokenIssuedAt(claims.issuedAt)) throw invalid
         return issueTokens(user)
     }
 
-    private fun invalidCredentials() = ApiException(HttpStatus.UNAUTHORIZED, "Invalid username/email or password")
+    /** The user's own password. Signs out their other sessions; returns fresh tokens for this one. */
+    @Transactional
+    fun changePassword(userId: UUID, request: ChangePasswordRequest): AuthResponse {
+        val user = userRepository.findById(userId).orElseThrow { ApiException(HttpStatus.UNAUTHORIZED, "Not signed in") }
+        if (!passwordEncoder.matches(request.currentPassword, user.passwordHash)) {
+            throw ApiException(HttpStatus.BAD_REQUEST, "Current password is wrong")
+        }
+        if (request.newPassword == request.currentPassword) {
+            throw ApiException(HttpStatus.BAD_REQUEST, "Choose a password different from the current one")
+        }
+        user.passwordHash = requireNotNull(passwordEncoder.encode(request.newPassword))
+        user.mustChangePassword = false
+        user.tokensValidAfter = JwtService.revokeBeforeNow()
+        audit.record(AuditAction.PASSWORD_CHANGED, "Changed their password", targetId = user.id, actorId = user.id, actorName = user.displayName)
+        return issueTokens(user)
+    }
 
     private fun issueTokens(user: User): AuthResponse =
         AuthResponse(
-            accessToken = jwtService.generateAccessToken(user.id, user.email),
+            accessToken = jwtService.generateAccessToken(user.id),
             refreshToken = jwtService.generateRefreshToken(user.id),
             user = user.toResponse(),
         )

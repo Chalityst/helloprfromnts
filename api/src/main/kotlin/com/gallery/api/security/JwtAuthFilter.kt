@@ -5,6 +5,7 @@ import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource
 import org.springframework.stereotype.Component
@@ -24,12 +25,14 @@ class JwtAuthFilter(
         val header = request.getHeader("Authorization")
         if (header != null && header.startsWith("Bearer ")) {
             val token = header.substring(7)
-            val userId = jwtService.parseAccessToken(token)
-            if (userId != null && SecurityContextHolder.getContext().authentication == null) {
-                val user = userRepository.findById(userId).orElse(null)
-                if (user != null) {
-                    val principal = AuthenticatedUser(user.id, user.email)
-                    val authentication = UsernamePasswordAuthenticationToken(principal, null, emptyList())
+            val claims = jwtService.parseAccessToken(token)
+            if (claims != null && SecurityContextHolder.getContext().authentication == null) {
+                val user = userRepository.findById(claims.userId).orElse(null)
+                // Disabled accounts and tokens from before a password change / reset don't count.
+                if (user != null && user.acceptsTokenIssuedAt(claims.issuedAt)) {
+                    val principal = AuthenticatedUser(user.id, user.username, user.role)
+                    val authorities = listOf(SimpleGrantedAuthority("ROLE_${user.role.name}"))
+                    val authentication = UsernamePasswordAuthenticationToken(principal, null, authorities)
                     authentication.details = WebAuthenticationDetailsSource().buildDetails(request)
                     SecurityContextHolder.getContext().authentication = authentication
                 }

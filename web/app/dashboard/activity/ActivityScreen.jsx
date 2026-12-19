@@ -117,7 +117,7 @@ export default function ActivityScreen() {
                     <span style={{ fontSize: 14, color: C.ink, padding: "8px 0" }}>
                       {e.summary}
                       <span style={{ marginLeft: 8, fontSize: 12.5, color: C.muted }}>
-                        {who ? `by ${who}` : <span title="What was typed as the username or email">tried “{e.actorName}”</span>}
+                        {who ? `by ${who}` : <span title="What was typed as the username">tried “{e.actorName}”</span>}
                       </span>
                     </span>
                     <span title={fullTime(e.createdAt)} style={{ fontSize: 13, color: C.muted, whiteSpace: "nowrap" }}>{relativeTime(e.createdAt)}</span>

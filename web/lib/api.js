@@ -101,22 +101,38 @@ async function request(path, { method = "GET", json, body, auth = false, retry =
 
 // ---- auth ----------------------------------------------------------------
 
-export async function login(identifier, password) {
-  const auth = await request("/api/auth/login", { method: "POST", json: { identifier, password } });
+// Accounts are username-only and created by an admin; there's no public sign-up.
+
+export async function login(username, password) {
+  const auth = await request("/api/auth/login", { method: "POST", json: { username, password } });
   saveSession(auth);
   return auth.user;
 }
 
-export async function register({ email, username, password, displayName }) {
-  const auth = await request("/api/auth/register", {
-    method: "POST",
-    json: { email, username, password, displayName },
-  });
-  saveSession(auth);
-  return auth.user;
-}
-
+/** {id, username, displayName, role: "ADMIN"|"PHOTOGRAPHER", mustChangePassword} */
 export const me = () => request("/api/auth/me", { auth: true });
+
+/** Your own password. Signs out your other sessions; this one gets fresh tokens. */
+export async function changePassword(currentPassword, newPassword) {
+  const auth = await request("/api/auth/password", { method: "POST", json: { currentPassword, newPassword }, auth: true });
+  saveSession(auth);
+  return auth.user;
+}
+
+export const MIN_PASSWORD = 8;
+export const isAdmin = (user) => user?.role === "ADMIN";
+
+// ---- accounts (admins only) ----------------------------------------------
+
+/** [{id, username, displayName, role, disabled, mustChangePassword, createdAt, lastLoginAt}] */
+export const listAccounts = () => request("/api/admin/users", { auth: true });
+/** Resolves to {account, password}: the generated password, shown once. */
+export const createAccount = ({ username, displayName, role }) =>
+  request("/api/admin/users", { method: "POST", json: { username, displayName, role }, auth: true });
+/** Resolves to {account, password}; the account is signed out everywhere. */
+export const resetAccountPassword = (id) => request(`/api/admin/users/${id}/reset-password`, { method: "POST", auth: true });
+/** {displayName?, role?, disabled?} → the updated account. */
+export const updateAccount = (id, change) => request(`/api/admin/users/${id}`, { method: "PATCH", json: change, auth: true });
 
 // ---- albums & photos (public reads) --------------------------------------
 

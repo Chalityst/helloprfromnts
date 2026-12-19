@@ -33,7 +33,8 @@ class SecurityConfig(private val jwtAuthFilter: JwtAuthFilter) {
             .exceptionHandling { it.authenticationEntryPoint(HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)) }
             .authorizeHttpRequests { auth ->
                 auth
-                    .requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/refresh", "/actuator/health").permitAll()
+                    .requestMatchers("/api/auth/login", "/api/auth/refresh", "/actuator/health").permitAll()
+                    .requestMatchers("/api/admin/**").hasRole("ADMIN")
                     // Spring forwards unhandled errors here; without this a 500 reaches the client as an empty 401.
                     .requestMatchers("/error").permitAll()
                     // Shared public gallery: anyone can browse albums/photos and search by face.

@@ -47,9 +47,13 @@ the site returns every photo you appear in, across all albums. No account needed
   then confirm. JPEG/PNG/WebP only, up to 30 MB (re-checked against the stored object on confirm).
   Face extraction runs async after confirm (photo status: `PENDING → UPLOADED → PROCESSING → READY`);
   only `UPLOADED`/`PROCESSING`/`READY` photos appear in public listings.
-- **Auth** — JWT (access + refresh), register with email + username, log in with either
-  (`identifier` field). Emails are case-insensitive; usernames can't contain `@`. Requests that need
-  a login and don't have a valid access token get `401`. BCrypt password hashing.
+- **Accounts** — username-only (no email), and no public sign-up: admins create accounts from the
+  dashboard's Accounts page. Each new account (and each password reset) gets a generated password,
+  shown once, which the person replaces at first sign-in. Admins can disable accounts and switch
+  roles; resets, password changes and disabling sign the account out everywhere. JWT (access +
+  refresh), BCrypt hashing; requests without a valid access token get `401`.
+- **First admin** — on a database with no admin, set `APP_BOOTSTRAP_ADMIN_PASSWORD` (and optionally
+  `APP_BOOTSTRAP_ADMIN_USERNAME`, default `admin`) and the API creates one at startup.
 - **CPU-only face recognition** — no GPU required anywhere; InsightFace `buffalo_l` runs on
   ONNX Runtime CPU.
 
@@ -152,7 +156,7 @@ Public (no auth):
 | `GET /api/albums/{id}/photos` | Photos in an album (with `qualityWarnings`) |
 | `GET /api/photos/random?limit=N` | Random ready photos (home slideshow) |
 | `POST /api/search/face` | multipart `selfies` (1–3 files) → `{results:[{photoId, albumId, photoUrl, confidence}], queryWarnings}`, best match first |
-| `POST /api/auth/register` / `POST /api/auth/login` | Register / login (`identifier` = username or email) |
+| `POST /api/auth/login` | Sign in with `{username, password}` (usernames are case-insensitive) |
 | `POST /api/auth/refresh` | `{refreshToken}` → new access + refresh tokens |
 | `POST /api/albums/{id}/views` / `POST /api/photos/{id}/downloads` | Count a view / download (`204`; once per visitor per 30 / 10 minutes) |
 | `GET /api/albums/{id}/stats` | `{views, downloads, faces}`; views and downloads as `{last7Days, previous7Days, allTime, daily[14]}` |
@@ -167,8 +171,13 @@ Authenticated (Bearer token):
 | `POST /api/albums/{id}/photos/presign` | Get presigned S3 PUT URL (`fileName`, `contentType`, `width`, `height`, `byteSize`); the PUT must send the same `Content-Type` |
 | `POST /api/albums/{id}/photos/{photoId}/confirm` | Confirm upload (once; `409` if repeated); triggers async face indexing |
 | `DELETE /api/albums/{id}/photos/{photoId}` | Delete photo (storage + embeddings) |
-| `GET /api/auth/me` | Current user |
-| `GET /api/users` | Photographers: name, join date, owned / team albums, picture count (no emails) |
+| `GET /api/auth/me` | Current user: `{id, username, displayName, role, mustChangePassword}` |
+| `POST /api/auth/password` | Change your own password `{currentPassword, newPassword}`; returns fresh tokens |
+| `GET /api/admin/users` | **Admin:** every account (role, disabled, must-change-password, created, last sign-in) |
+| `POST /api/admin/users` | **Admin:** create `{username, displayName, role}` → `{account, password}` (generated, shown once) |
+| `POST /api/admin/users/{id}/reset-password` | **Admin:** new generated password `{account, password}`; signs the account out |
+| `PATCH /api/admin/users/{id}` | **Admin:** `{displayName?, role?, disabled?}` (not your own role/status; never the last admin) |
+| `GET /api/users` | Active photographers: name, join date, owned / team albums, picture count |
 | `GET /api/stats/overview` | The signed-in photographer's albums: totals, faces, views, downloads, face searches, plus `perAlbum` rows (pictures, faces, views and downloads per album) |
 | `GET /api/audit?before&limit&albumId` | Audit log, newest first, paged by `nextBefore`: your actions, your account (logins, failed logins) and everything on albums you own or are on the team of. IPs only on your own rows |
 
@@ -186,6 +195,8 @@ Flyway migrations in `api/src/main/resources/db/migration/`:
 - **V5** — case-insensitive unique email (`lower(email)` index; existing emails lowercased)
 - **V6** — `album_members` (teams), `stat_events` (views, downloads, face searches), `audit_events`
 - **V7** — `audit_events.album_owner_id`, so an owner keeps the history of an album after deleting it
+- **V8** — username-only accounts: email dropped, case-insensitive usernames, `role`, `disabled`,
+  `must_change_password`, `tokens_valid_after`, `last_login_at`; the `admin` account becomes admin
 
 ## Design
 

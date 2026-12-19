@@ -26,6 +26,9 @@ enum class AuditAction {
     PHOTO_UPLOADED,
     PHOTO_DELETED,
     ACCESS_DENIED,
+    ACCOUNT_UPDATED,
+    PASSWORD_RESET,
+    PASSWORD_CHANGED,
 }
 
 /**

@@ -9,50 +9,52 @@ import java.time.temporal.ChronoUnit
 import java.util.UUID
 import javax.crypto.SecretKey
 
+/** What a valid token says: whose it is and when it was issued (whole seconds, as JWT stores it). */
+data class TokenClaims(val userId: UUID, val issuedAt: Instant)
+
 @Service
 class JwtService(private val props: JwtProperties) {
 
     private val key: SecretKey = Keys.hmacShaKeyFor(props.secret.toByteArray())
 
-    fun generateAccessToken(userId: UUID, email: String): String {
+    fun generateAccessToken(userId: UUID): String = generate(userId, ACCESS, props.accessTokenTtlMinutes, ChronoUnit.MINUTES)
+
+    fun generateRefreshToken(userId: UUID): String = generate(userId, REFRESH, props.refreshTokenTtlDays, ChronoUnit.DAYS)
+
+    private fun generate(userId: UUID, type: String, ttl: Long, unit: ChronoUnit): String {
         val now = Instant.now()
         return Jwts.builder()
             .subject(userId.toString())
-            .claim("email", email)
-            .claim(TYPE_CLAIM, ACCESS)
+            .claim(TYPE_CLAIM, type)
             .issuedAt(java.util.Date.from(now))
-            .expiration(java.util.Date.from(now.plus(props.accessTokenTtlMinutes, ChronoUnit.MINUTES)))
+            .expiration(java.util.Date.from(now.plus(ttl, unit)))
             .signWith(key)
             .compact()
     }
 
-    fun generateRefreshToken(userId: UUID): String {
-        val now = Instant.now()
-        return Jwts.builder()
-            .subject(userId.toString())
-            .claim(TYPE_CLAIM, REFRESH)
-            .issuedAt(java.util.Date.from(now))
-            .expiration(java.util.Date.from(now.plus(props.refreshTokenTtlDays, ChronoUnit.DAYS)))
-            .signWith(key)
-            .compact()
-    }
+    /** A valid, unexpired *access* token's claims; null for anything else (including refresh tokens). */
+    fun parseAccessToken(token: String): TokenClaims? = parse(token, ACCESS)
 
-    /** User ID from a valid, unexpired *access* token; null for anything else (including refresh tokens). */
-    fun parseAccessToken(token: String): UUID? = parseUserId(token, ACCESS)
+    /** A valid, unexpired *refresh* token's claims; null for anything else. */
+    fun parseRefreshToken(token: String): TokenClaims? = parse(token, REFRESH)
 
-    /** User ID from a valid, unexpired *refresh* token; null for anything else. */
-    fun parseRefreshToken(token: String): UUID? = parseUserId(token, REFRESH)
-
-    private fun parseUserId(token: String, expectedType: String): UUID? =
+    private fun parse(token: String, expectedType: String): TokenClaims? =
         runCatching {
             val claims = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).payload
             if (claims[TYPE_CLAIM] != expectedType) return null
-            UUID.fromString(claims.subject)
+            TokenClaims(UUID.fromString(claims.subject), claims.issuedAt.toInstant())
         }.getOrNull()
 
-    private companion object {
-        const val TYPE_CLAIM = "type"
-        const val ACCESS = "access"
-        const val REFRESH = "refresh"
+    companion object {
+        private const val TYPE_CLAIM = "type"
+        private const val ACCESS = "access"
+        private const val REFRESH = "refresh"
+
+        /**
+         * The cut-off to store when signing a user out everywhere. JWT issue
+         * times are whole seconds, so it's rounded down: tokens issued right
+         * after (e.g. by the same password change) must still be accepted.
+         */
+        fun revokeBeforeNow(): Instant = Instant.now().truncatedTo(ChronoUnit.SECONDS)
     }
 }

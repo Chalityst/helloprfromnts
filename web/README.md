@@ -25,10 +25,10 @@ The app calls the Spring Boot API straight from the browser. Set its URL in `.en
   `/api/auth/refresh`; if that fails, the session is cleared.
 - `lib/hooks.js`: `useSession`, `useRequireUser` (dashboard guard → `/login`), `useLoad`, `useToast`, `useEscape`.
 - Public: `/` (newest albums), `/albums`, `/albums/[id]` (gallery + face search), `/gallery` (random highlights).
-- Signed in: `/login` (log in or create an account), `/dashboard`, `/dashboard/albums` (create),
+- Signed in: `/login` (username + password; no sign-up), `/dashboard`, `/dashboard/albums` (create),
   `/dashboard/album/[id]` (upload by click, drop or paste; select and delete; edit or delete the album;
   manage its team; what shows depends on your role: owner, team or view only),
-  `/dashboard/activity` (audit log), `/dashboard/team` (photographers).
+  `/dashboard/activity` (audit log), `/dashboard/team` (photographers), `/dashboard/accounts` (admins: create accounts, reset passwords, disable).
 - Pages render on the first paint: `Stage` scales the fixed 1920px screens with CSS from `--page-w`, which an inline script in `app/layout.tsx` sets before anything is drawn. While data loads, screens show shimmer skeletons (`app/Skeleton.jsx`).
 - The home page (`/`) is a responsive layout (max 1280px wide, 16px+ text, 1 column on phones) rather than a scaled canvas.
 - Security headers (CSP, nosniff, Referrer-Policy, frame-ancestors) are set in `next.config.ts`;

@@ -34,6 +34,11 @@ server:
   port: ${PORT:8080}
 
 app:
+  # No public sign-up: on a database with no admin, the API creates this one at
+  # startup when a password is given (it must pick a new one at first sign-in).
+  bootstrap-admin:
+    username: ${APP_BOOTSTRAP_ADMIN_USERNAME:admin}
+    password: ${APP_BOOTSTRAP_ADMIN_PASSWORD:}
   jwt:
     secret: ${JWT_SECRET:dev-only-change-me-dev-only-change-me-32b}
     access-token-ttl-minutes: 30

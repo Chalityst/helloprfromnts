@@ -26,7 +26,7 @@ data class PhotographerResponse(
 @RequestMapping("/api/users")
 class TeamController(private val jdbc: JdbcClient) {
 
-    /** Signed in: every photographer account (no emails), for the team screen and the album team picker. */
+    /** Signed in: every active account, for the team screen and the album team picker. */
     @GetMapping
     fun list(): List<PhotographerResponse> {
         val me = CurrentUser.get().id
@@ -37,6 +37,7 @@ class TeamController(private val jdbc: JdbcClient) {
                    (select count(*) from album_members m where m.user_id = u.id) as member,
                    (select count(*) from photos p where p.owner_id = u.id and p.status in ('UPLOADED','PROCESSING','READY')) as photos
             from users u
+            where not u.disabled
             order by u.display_name, u.username
             """.trimIndent()
         ).query { rs, _ ->

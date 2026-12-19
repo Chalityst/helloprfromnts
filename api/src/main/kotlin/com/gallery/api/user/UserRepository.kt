@@ -5,8 +5,9 @@ import java.util.Optional
 import java.util.UUID
 
 interface UserRepository : JpaRepository<User, UUID> {
-    fun findByEmailIgnoreCase(email: String): Optional<User>
+    /** Usernames are stored lowercase; pass a lowercased name. */
     fun findByUsername(username: String): Optional<User>
-    fun existsByEmailIgnoreCase(email: String): Boolean
     fun existsByUsername(username: String): Boolean
+    fun existsByRole(role: Role): Boolean
+    fun countByRoleAndDisabledFalse(role: Role): Long
 }

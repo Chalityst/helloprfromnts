@@ -1,5 +1,5 @@
 # Runs the API natively with the "local" profile (no Docker): disk storage,
-# Postgres from pixi, Redis-compatible server on :6379, face service on :8000.
+# Postgres from pixi, Redis-compatible server on :6379, face service on :8001.
 # Uses JAVA_HOME if set, otherwise the JDK pinned in api/gradle.properties.
 $ErrorActionPreference = "Stop"
 $api = Join-Path (Split-Path -Parent $PSScriptRoot) "api"

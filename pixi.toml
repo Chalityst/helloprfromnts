@@ -29,4 +29,4 @@ db-start ={ cmd = "pg_ctl -D .local/pgdata -l .local/postgres.log -o \"-p 5432\"
 db-stop = { cmd = "pg_ctl -D .local/pgdata stop" }
 api = { cmd = "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-api.ps1" }
 # Downloads the buffalo_l models (~280 MB) into .local/insightface on first start.
-face-service = { cmd = "python -m uvicorn app.main:app --host 127.0.0.1 --port 8000", cwd = "face-service", env = { INSIGHTFACE_HOME = "$PIXI_PROJECT_ROOT/.local/insightface" } }
+face-service = { cmd = "python -m uvicorn app.main:app --host 127.0.0.1 --port 8001", cwd = "face-service", env = { INSIGHTFACE_HOME = "$PIXI_PROJECT_ROOT/.local/insightface" } }

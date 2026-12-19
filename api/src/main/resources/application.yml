@@ -52,7 +52,7 @@ app:
     max-upload-bytes: 31457280 # 30 MB
 
   face-service:
-    base-url: ${FACE_SERVICE_URL:http://localhost:8000}
+    base-url: ${FACE_SERVICE_URL:http://localhost:8001}
     match-threshold: 0.45
     max-selfies: 3
     searches-per-minute: ${FACE_SEARCHES_PER_MINUTE:10}

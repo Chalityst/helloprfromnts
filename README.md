@@ -72,7 +72,7 @@ pixi run db-init      # first time: creates .local/pgdata (user/db/password: gal
 
 # Each in its own terminal (or start them from the Claude app's preview: db, face-service, api, web):
 pixi run db           # Postgres on :5432 (or `pixi run db-start` / `db-stop` to run it in the background)
-pixi run face-service # :8000 - downloads the buffalo_l models (~280 MB) on first start
+pixi run face-service # :8001 - downloads the buffalo_l models (~280 MB) on first start
 pixi run api          # :8080 - Spring profile "local"
 cd web; bun run --bun dev   # :3000
 ```
@@ -135,7 +135,7 @@ All settings live in `api/src/main/resources/application.yml` with local-dev def
 | `SPRING_PROFILES_ACTIVE=local` | Disk storage instead of S3 (`STORAGE_LOCAL_DIR`, `API_BASE_URL`) — see "Running without Docker" |
 | `FACE_SEARCHES_PER_MINUTE` | Face searches per client IP per minute (default 10; `0` disables) |
 | `JWT_SECRET` | HMAC secret for tokens (set a real one in production) |
-| `FACE_SERVICE_URL` | Face service base URL (default `http://localhost:8000`) |
+| `FACE_SERVICE_URL` | Face service base URL (default `http://localhost:8001`; 8000 is often taken by other dev tools) |
 | `REDIS_HOST` `REDIS_PORT` | Redis |
 
 Face service tuning (env vars on the container): `FACE_MODEL_PACK` (default `buffalo_l`;

@@ -29,6 +29,8 @@ The app calls the Spring Boot API straight from the browser. Set its URL in `.en
   `/dashboard/album/[id]` (upload by click, drop or paste; select and delete; edit or delete the album;
   manage its team; what shows depends on your role: owner, team or view only),
   `/dashboard/activity` (audit log), `/dashboard/team` (photographers).
+- Pages render on the first paint: `Stage` scales the fixed 1920px screens with CSS from `--page-w`, which an inline script in `app/layout.tsx` sets before anything is drawn. While data loads, screens show shimmer skeletons (`app/Skeleton.jsx`).
+- The home page (`/`) is a responsive layout (max 1280px wide, 16px+ text, 1 column on phones) rather than a scaled canvas.
 - Security headers (CSP, nosniff, Referrer-Policy, frame-ancestors) are set in `next.config.ts`;
   set `NEXT_PUBLIC_MEDIA_ORIGIN` when photos are served from S3 or a CDN, or images will be blocked.
 

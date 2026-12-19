@@ -10,6 +10,7 @@ import { auditLog, listAlbums, albumRole } from "../../../lib/api";
 import { useLoad, useRequireUser } from "../../../lib/hooks";
 import { DashboardFrame } from "../DashboardRail";
 import { C, Card, Glyph, actionMeta, fullTime, relativeTime } from "../ui";
+import { LoadingLabel, Skeleton } from "../../Skeleton";
 
 const X = 99;
 const W = 1770;
@@ -86,6 +87,21 @@ export default function ActivityScreen() {
         </div>
 
         <Card style={{ left: X, top: 140, width: W, height: 910, padding: "6px 28px 20px", overflowY: "auto" }}>
+          {loading && !events.length && (
+            <div>
+              <LoadingLabel>Loading activity…</LoadingLabel>
+              <Skeleton w={70} h={11} style={{ margin: "20px 0 12px" }} />
+              {Array.from({ length: 9 }, (_, i) => (
+                <div key={i} style={{ display: "grid", gridTemplateColumns: "34px 150px 1fr 200px 150px", alignItems: "center", gap: 16, height: 52, borderBottom: "1px solid rgb(245,245,247)" }}>
+                  <Skeleton w={32} h={32} r={16} />
+                  <Skeleton w={70} h={12} />
+                  <Skeleton w={["55%", "40%", "62%", "48%", "35%", "58%", "44%", "52%", "38%"][i]} h={13} />
+                  <Skeleton w={80} h={12} />
+                  <Skeleton w={90} h={11} style={{ justifySelf: "end" }} />
+                </div>
+              ))}
+            </div>
+          )}
           {groups.map((g) => (
             <div key={g.label}>
               <div style={{ position: "sticky", top: 0, zIndex: 1, padding: "16px 0 8px", background: "#fff", fontSize: 12, fontWeight: 600, letterSpacing: "0.4px", textTransform: "uppercase", color: C.muted }}>{g.label}</div>
@@ -113,7 +129,7 @@ export default function ActivityScreen() {
           ))}
           <div style={{ padding: 22, textAlign: "center" }}>
             {loading ? (
-              <span style={{ fontSize: 13, color: C.muted }}>Loading…</span>
+              events.length ? <span style={{ fontSize: 13, color: C.muted }}>Loading older…</span> : null
             ) : next ? (
               <button type="button" onClick={() => load(next)} style={{ height: 36, padding: "0 20px", borderRadius: 1441, border: `1px solid ${C.line}`, background: "#fff", fontFamily: "var(--font-compact)", fontSize: 13, color: C.text, cursor: "pointer" }}>Load older</button>
             ) : (

@@ -17,6 +17,7 @@ import {
   formatDate, photoName, QUALITY_LABELS,
 } from "../../lib/api";
 import { useEscape, useLoad, useToast } from "../../lib/hooks";
+import { LoadingLabel, Skeleton } from "../Skeleton";
 
 const PILL = { height: 36, padding: "0 18px", borderRadius: 1441, fontFamily: "var(--font-compact)", fontWeight: 500, fontSize: 13, cursor: "pointer" };
 const MAX_SELFIES = 3;
@@ -215,6 +216,18 @@ export default function GalleryScreen({ albumId }) {
 
         {/* Photo grid */}
         <div style={{ position: "absolute", left: 296, top: 174, width: 1610, height: 872, overflowY: "auto", overflowX: "hidden", scrollbarGutter: "stable", scrollSnapType: "y mandatory", display: "grid", gridTemplateColumns: "repeat(5,302.11px)", gridAutoRows: "233.248px", gap: "17px 14.39px", paddingBottom: 24, paddingRight: 42, boxSizing: "border-box" }}>
+          {photos.loading && !photos.data && (
+            <>
+              <LoadingLabel>Loading pictures…</LoadingLabel>
+              {Array.from({ length: 15 }, (_, i) => (
+                <div key={`sk${i}`} aria-hidden="true" style={{ width: 302.11, height: 233.248 }}>
+                  <Skeleton w={302.11} h={190.44} r={6.9} />
+                  <Skeleton w={[170, 130, 150, 190, 120][i % 5]} h={12} style={{ marginTop: 12 }} />
+                  <Skeleton w={90} h={10} style={{ marginTop: 7 }} />
+                </div>
+              ))}
+            </>
+          )}
           {shown.map((p) => {
             const isSel = sel.includes(p.id);
             const meta = p.confidence != null ? `${Math.round(p.confidence * 100)}% match` : p.date;

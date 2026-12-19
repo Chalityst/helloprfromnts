@@ -10,6 +10,7 @@ import { Stage } from "../../Stage";
 import { listAlbums, createAlbum, formatDate, albumRole } from "../../../lib/api";
 import { useEscape, useLoad, useRequireUser, useToast } from "../../../lib/hooks";
 import { Toast } from "../AccountChips";
+import { LoadingLabel, Skeleton } from "../../Skeleton";
 import { DashboardFrame } from "../DashboardRail";
 
 function AlbumTile({ album, role, onClick }) {
@@ -118,7 +119,7 @@ export default function AlbumsCollectionScreen() {
           <div>
             <h1 style={{ margin: 0, fontFamily: "var(--font-compact)", fontWeight: 600, fontSize: 30, letterSpacing: "-0.6px", color: "rgb(0,0,0)" }}>Albums</h1>
             <div style={{ marginTop: 6, fontSize: 14, color: error ? "rgb(236,40,78)" : "rgb(144,144,144)" }}>
-              {error ? error.message : albums ? `${list.length} ${list.length === 1 ? "album" : "albums"} · ${yours.length} yours` : "Loading…"}
+              {error ? error.message : albums ? `${list.length} ${list.length === 1 ? "album" : "albums"} · ${yours.length} yours` : <Skeleton inline w={130} h={12} />}
             </div>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -142,6 +143,18 @@ export default function AlbumsCollectionScreen() {
 
         {/* Collection grid */}
         <div style={{ position: "absolute", left: 99, top: 140, width: 1790, height: 910, padding: "4px 0 20px", boxSizing: "border-box", overflowY: "auto", display: "grid", gridTemplateColumns: "repeat(5, 343px)", gridAutoRows: "238px", gap: "20px 13px", alignContent: "start" }}>
+          {!albums && !error && (
+            <>
+              <LoadingLabel>Loading albums…</LoadingLabel>
+              {Array.from({ length: 8 }, (_, i) => (
+                <div key={`sk${i}`} aria-hidden="true" style={{ position: "relative", width: 343, height: 238, borderRadius: 18.0339, overflow: "hidden", boxShadow: "inset 0 0 0 1px rgb(236,236,238)" }}>
+                  <Skeleton w="100%" h={160} r={0} />
+                  <Skeleton w={[180, 140, 200, 160, 150, 190, 130, 170][i]} h={15} style={{ position: "absolute", left: 16, bottom: 36 }} />
+                  <Skeleton w={150} h={11} style={{ position: "absolute", left: 16, bottom: 16 }} />
+                </div>
+              ))}
+            </>
+          )}
           {shown.map((a) => (
             <AlbumTile key={a.id} album={a} role={albumRole(a, user)} onClick={() => router.push(`/dashboard/album/${a.id}`)} />
           ))}

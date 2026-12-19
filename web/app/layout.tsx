@@ -12,6 +12,11 @@ const poppins = Poppins({ subsets: ["latin"], weight: ["300", "400", "500", "600
 const roboto = Roboto({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-roboto", display: "swap" });
 const notoThai = Noto_Sans_Thai({ subsets: ["thai"], variable: "--font-noto-thai", display: "swap" });
 
+// Keeps --page-w (the page width in px, without the scrollbar) on <html> for
+// Stage's CSS scale. Inline in <head> so it runs before anything is painted;
+// a ResizeObserver also catches the vertical scrollbar appearing.
+const PAGE_WIDTH_SCRIPT = `(function(){var d=document.documentElement;function f(){d.style.setProperty("--page-w",String(d.clientWidth||window.innerWidth))}f();addEventListener("resize",f);if(window.ResizeObserver)new ResizeObserver(f).observe(d)})();`;
+
 export const metadata: Metadata = {
   title: "HELLOPRFROMNTS",
   description: "Made for narathiwat school students — event photography portfolio.",
@@ -23,7 +28,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${poppins.variable} ${roboto.variable} ${notoThai.variable}`}>
+    // suppressHydrationWarning: the head script sets --page-w on <html> before React hydrates.
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${poppins.variable} ${roboto.variable} ${notoThai.variable}`}>
+      <head>
+        {/* Runs before first paint: Stage scales with CSS from --page-w. A fixed string, no user data. */}
+        <script dangerouslySetInnerHTML={{ __html: PAGE_WIDTH_SCRIPT }} />
+      </head>
       <body>{children}</body>
     </html>
   );

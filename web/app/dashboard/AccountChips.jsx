@@ -7,6 +7,7 @@ import React from "react";
 import { useRouter } from "next/navigation";
 import { logout } from "../../lib/api";
 import { useEscape } from "../../lib/hooks";
+import { Skeleton } from "../Skeleton";
 
 const ITEM = { display: "flex", alignItems: "center", width: "100%", height: 34, padding: "0 10px", border: 0, borderRadius: 7, background: "none", fontFamily: "var(--font-body)", fontSize: 13.5, color: "rgb(50,50,50)", textAlign: "left", cursor: "pointer" };
 
@@ -37,7 +38,7 @@ export function AccountChips({ user }) {
           {initial}
         </span>
         <span style={{ fontSize: 13.5, fontWeight: 500, color: "rgb(50,50,50)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          {user ? user.displayName : "…"}
+          {user ? user.displayName : <Skeleton inline w={96} h={12} />}
         </span>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgb(150,150,150)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, transform: open ? "rotate(180deg)" : "none", transition: "transform .15s" }}>
           <path d="m6 9 6 6 6-6" />

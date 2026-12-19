@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { ButtonLiquidGlass, Icon } from "../../ds";
 import { listAlbums, formatDate } from "../../lib/api";
 import { useLoad } from "../../lib/hooks";
+import { LoadingLabel, Skeleton } from "../Skeleton";
 
 const Glyph = ({ name, size }) => <Icon name={name} size={size} style={{ display: "block" }} />;
 
@@ -120,6 +121,13 @@ export default function AlbumsScreen() {
             <div style={{ marginTop: 22, fontFamily: "var(--font-compact)", fontSize: 14, color: "rgb(150,150,150)" }}>No albums yet — photographers add them from the dashboard.</div>
           ) : null}
           <div className="albums-grid">
+            {loading && !albums && Array.from({ length: 8 }, (_, i) => (
+              <div key={`sk${i}`} aria-hidden="true" style={{ aspectRatio: "261.915 / 208" }}>
+                <Skeleton w="100%" h="80%" r={7} />
+                <Skeleton w={["60%", "45%", "70%", "50%"][i % 4]} h={12} style={{ marginTop: "4%" }} />
+              </div>
+            ))}
+            {loading && !albums && <LoadingLabel>Loading albums…</LoadingLabel>}
             {tiles.map((a) => <AlbumTile key={a.id} a={a} onClick={() => router.push(`/albums/${a.id}`)} />)}
           </div>
         </main>

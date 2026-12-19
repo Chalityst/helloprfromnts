@@ -41,3 +41,15 @@ button { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .reveal { animation: none; }
 }
+
+/* Loading skeletons (app/Skeleton.jsx): soft grey blocks with a slow shimmer
+   that stand in for content while it loads. */
+@keyframes skel-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.skel {
+  display: block;
+  background: linear-gradient(90deg, rgb(238,238,241) 0%, rgb(247,247,249) 40%, rgb(238,238,241) 80%) 0 0 / 200% 100%;
+  animation: skel-shimmer 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skel { animation: none; }
+}

@@ -26,6 +26,7 @@ import {
 import { useEscape, useLoad, useRequireUser, useToast } from "../../lib/hooks";
 import { Toast } from "./AccountChips";
 import { DashboardFrame } from "./DashboardRail";
+import { LoadingLabel, Skeleton } from "../Skeleton";
 
 const UPLOAD_CONCURRENCY = 3;
 const POLL_MS = 2500;
@@ -289,6 +290,18 @@ export default function DashboardScreen({ albumId }) {
         {/* Album meta panel */}
         {notFound ? (
           <div style={{ position: "absolute", left: 90, top: 200, fontSize: 18, color: "rgb(150,150,150)" }}>This album doesn't exist.</div>
+        ) : !a && !album.error ? (
+          <div aria-hidden="true" style={{ position: "absolute", left: 89, top: 180, width: 355 }}>
+            <Skeleton w={90} h={16} />
+            <Skeleton w={280} h={30} r={8} style={{ marginTop: 18 }} />
+            {[150, 120, 0, 140, 100].map((w, i) => (
+              <div key={i} style={{ display: "flex", gap: 40, marginTop: i === 2 ? 70 : 30 }}>
+                <Skeleton w={70} h={16} /><Skeleton w={w || 160} h={16} />
+              </div>
+            ))}
+            <Skeleton w={90} h={16} style={{ marginTop: 74 }} />
+            <Skeleton w={190} h={18} style={{ marginTop: 16 }} />
+          </div>
         ) : a && (
           <div style={{ position: "absolute", left: 88.638, top: 176, width: 355.25, height: 628.221, fontFamily: "var(--font-dashboard)", fontSize: 19.65625, lineHeight: "49.963px", letterSpacing: "-0.819px" }}>
             <div style={{ position: "absolute", left: 1.362, top: 0, fontFamily: "var(--font-body)", fontWeight: 300, letterSpacing: "normal", color: "rgb(180,180,180)" }}>#{a.id.slice(0, 8)}</div>
@@ -326,12 +339,12 @@ export default function DashboardScreen({ albumId }) {
             {/* Viewers and Face Detections put their value on its own line, in Inter 600 */}
             <div style={{ position: "absolute", left: 1, top: 466.9, color: "rgb(173,172,172)" }}>Viewers</div>
             <div title={stats.data ? `${stats.data.views.last7Days} in the last 7 days · ${stats.data.downloads.allTime} downloads` : undefined} style={{ position: "absolute", left: 1, top: 499, fontFamily: "var(--font-body)", fontWeight: 600, color: "rgb(86,86,86)", whiteSpace: "nowrap" }}>
-              {stats.data ? `${stats.data.views.allTime.toLocaleString()} ${stats.data.views.allTime === 1 ? "View" : "Views"} · ${stats.data.downloads.allTime.toLocaleString()} Downloads` : "…"}
+              {stats.data ? `${stats.data.views.allTime.toLocaleString()} ${stats.data.views.allTime === 1 ? "View" : "Views"} · ${stats.data.downloads.allTime.toLocaleString()} Downloads` : <Skeleton inline w={200} h={16} />}
             </div>
 
             <div style={{ position: "absolute", left: 1, top: 543.8, color: "rgb(173,172,172)" }}>Face Detections</div>
             <div title={`${list.length} pictures · ${warned} with quality warnings`} style={{ position: "absolute", left: 1, top: 576, fontFamily: "var(--font-body)", fontWeight: 600, color: "rgb(86,86,86)", whiteSpace: "nowrap" }}>
-              {stats.data ? stats.data.faces.toLocaleString() : "…"}
+              {stats.data ? stats.data.faces.toLocaleString() : <Skeleton inline w={40} h={16} />}
               <span style={{ marginLeft: 10, fontWeight: 400, fontSize: 14, letterSpacing: "normal", color: "rgb(170,170,170)" }}>in {list.length} {list.length === 1 ? "picture" : "pictures"}</span>
             </div>
           </div>
@@ -395,6 +408,18 @@ export default function DashboardScreen({ albumId }) {
           </>
         ) : (
           <div style={{ position: "absolute", left: 507, top: 108, width: 1390, height: 950, overflowY: "auto", display: "grid", gridTemplateColumns: "repeat(5, 261.915px)", gridAutoRows: "207.5px", gap: "12px 15px", alignContent: "start" }}>
+            {!photos.data && photos.loading && (
+              <>
+                <LoadingLabel>Loading pictures…</LoadingLabel>
+                {Array.from({ length: 10 }, (_, i) => (
+                  <div key={`sk${i}`} aria-hidden="true">
+                    <Skeleton w={261.915} h={160} r={6.9} />
+                    <Skeleton w={[150, 120, 170, 140, 130][i % 5]} h={11} style={{ marginTop: 12 }} />
+                    <Skeleton w={90} h={9} style={{ marginTop: 8 }} />
+                  </div>
+                ))}
+              </>
+            )}
             {list.length === 0 && !photos.loading && (
               <span style={{ gridColumn: "1 / -1", marginTop: 40, fontFamily: "var(--font-ui)", fontWeight: 590, fontSize: 16.32, color: "rgb(147,147,147)" }}>
                 {photos.error ? photos.error.message : canContribute ? "Nothing here yet — use Upload Pictures to add some." : "No pictures yet."}

@@ -17,6 +17,7 @@ import { listAlbums, listPhotographers, statsOverview, auditLog, percentChange, 
 import { useLoad, useRequireUser } from "../../lib/hooks";
 import { DashboardFrame } from "./DashboardRail";
 import { C, Card, CardHeader, Delta, Glyph, LinkButton, RoleBadge, actionMeta, fmt, fullTime, niceMax, relativeTime } from "./ui";
+import { LoadingLabel, Skeleton } from "../Skeleton";
 
 const X = 99; // content left edge
 const W = 1770; // content width
@@ -51,7 +52,7 @@ function Spark({ data, w, h, color, id }) {
   );
 }
 
-function KpiCard({ index, icon, color, tint, label, value, unit, delta, foot, children }) {
+function KpiCard({ index, icon, color, tint, label, value, unit, delta, foot, loading, children }) {
   const w = (W - 3 * 20) / 4;
   return (
     <Card style={{ left: X + index * (w + 20), top: 140, width: w, height: 150, padding: "18px 20px" }}>
@@ -61,13 +62,22 @@ function KpiCard({ index, icon, color, tint, label, value, unit, delta, foot, ch
         </span>
         <span style={{ fontSize: 13.5, fontWeight: 500, color: C.text }}>{label}</span>
       </div>
-      <div style={{ marginTop: 14, display: "flex", alignItems: "baseline", gap: 8 }}>
-        <span style={{ fontWeight: 650, fontSize: 32, letterSpacing: "-1px", color: C.ink, fontVariantNumeric: "tabular-nums" }}>{value}</span>
-        {unit && <span style={{ fontSize: 14, color: C.muted }}>{unit}</span>}
-        <Delta text={delta} />
-      </div>
-      <div style={{ marginTop: 4, fontSize: 12.5, color: C.muted }}>{foot}</div>
-      {children}
+      {loading ? (
+        <>
+          <Skeleton w={84} h={30} r={8} style={{ marginTop: 18 }} />
+          <Skeleton w={170} h={11} style={{ marginTop: 12 }} />
+        </>
+      ) : (
+        <>
+          <div style={{ marginTop: 14, display: "flex", alignItems: "baseline", gap: 8 }}>
+            <span style={{ fontWeight: 650, fontSize: 32, letterSpacing: "-1px", color: C.ink, fontVariantNumeric: "tabular-nums" }}>{value}</span>
+            {unit && <span style={{ fontSize: 14, color: C.muted }}>{unit}</span>}
+            <Delta text={delta} />
+          </div>
+          <div style={{ marginTop: 4, fontSize: 12.5, color: C.muted }}>{foot}</div>
+          {children}
+        </>
+      )}
     </Card>
   );
 }
@@ -93,7 +103,16 @@ function TrafficChart({ views, downloads }) {
     setHover(Math.max(0, Math.min(n - 1, Math.round((rel / w) * (n - 1)))));
   };
 
-  if (!n) return <div style={{ height: h + 24, display: "flex", alignItems: "center", justifyContent: "center", color: C.faint, fontSize: 13 }}>Loading…</div>;
+  if (!n) {
+    // Gridlines plus a soft wave where the lines will be.
+    return (
+      <div style={{ position: "relative", marginLeft: 36, width: w, height: h + 24 }}>
+        <LoadingLabel>Loading the traffic chart…</LoadingLabel>
+        {[0, 0.25, 0.5, 0.75, 1].map((f) => <div key={f} style={{ position: "absolute", left: 0, right: 0, top: h * f, height: 1, background: "rgb(242,242,244)" }} />)}
+        <Skeleton w="100%" h={h * 0.55} r={12} style={{ position: "absolute", left: 0, bottom: 24, opacity: 0.7 }} />
+      </div>
+    );
+  }
   const empty = v.every((c) => !c) && d.every((c) => !c);
 
   return (
@@ -159,7 +178,22 @@ const TH = { textAlign: "right", padding: "0 14px 10px", fontWeight: 500, fontSi
 const TD = { textAlign: "right", padding: "0 14px", height: 50, fontSize: 14, color: C.text, borderBottom: "1px solid rgb(245,245,247)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
 
 function AlbumsTable({ rows, onOpen, onCreate }) {
-  if (!rows) return <div style={{ padding: 40, textAlign: "center", color: C.faint, fontSize: 13 }}>Loading…</div>;
+  if (!rows) {
+    return (
+      <div>
+        <LoadingLabel>Loading your albums…</LoadingLabel>
+        <Skeleton h={11} w="100%" style={{ marginBottom: 18, opacity: 0.6 }} />
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} style={{ display: "flex", alignItems: "center", gap: 14, height: 50, borderBottom: "1px solid rgb(245,245,247)" }}>
+            <Skeleton w={44} h={34} r={8} />
+            <Skeleton w={[210, 160, 240, 180][i]} h={13} />
+            <span style={{ flex: 1 }} />
+            {[40, 40, 40, 40, 40].map((cw, j) => <Skeleton key={j} w={cw} h={13} style={{ marginLeft: 46 }} />)}
+          </div>
+        ))}
+      </div>
+    );
+  }
   if (!rows.length) {
     return (
       <div style={{ height: 250, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, color: C.muted, fontSize: 14 }}>
@@ -215,7 +249,22 @@ function AlbumsTable({ rows, onOpen, onCreate }) {
 }
 
 function ActivityFeed({ events, userId }) {
-  if (!events) return <div style={{ padding: 30, textAlign: "center", color: C.faint, fontSize: 13 }}>Loading…</div>;
+  if (!events) {
+    return (
+      <div>
+        <LoadingLabel>Loading recent activity…</LoadingLabel>
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <div key={i} style={{ display: "flex", gap: 12, padding: "9px 0" }}>
+            <Skeleton w={29} h={29} r={15} />
+            <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 7, paddingTop: 2 }}>
+              <Skeleton w={["80%", "65%", "90%", "70%", "75%", "60%"][i]} h={12} />
+              <Skeleton w={110} h={10} />
+            </span>
+          </div>
+        ))}
+      </div>
+    );
+  }
   if (!events.length) return <div style={{ padding: 30, textAlign: "center", color: C.muted, fontSize: 13 }}>Nothing has happened yet.</div>;
   return (
     <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
@@ -240,7 +289,23 @@ function ActivityFeed({ events, userId }) {
 }
 
 function PeopleList({ people, onOpen }) {
-  if (!people) return <div style={{ padding: 30, textAlign: "center", color: C.faint, fontSize: 13 }}>Loading…</div>;
+  if (!people) {
+    return (
+      <div>
+        <LoadingLabel>Loading photographers…</LoadingLabel>
+        {[0, 1, 2].map((i) => (
+          <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "9px 0", borderBottom: "1px solid rgb(245,245,247)" }}>
+            <Skeleton w={34} h={34} r={17} />
+            <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 7 }}>
+              <Skeleton w={[140, 120, 160][i]} h={13} />
+              <Skeleton w={[220, 180, 200][i]} h={10} />
+            </span>
+            <Skeleton w={70} h={11} />
+          </div>
+        ))}
+      </div>
+    );
+  }
   if (!people.length) {
     return (
       <div style={{ padding: "26px 8px", textAlign: "center", color: C.muted, fontSize: 13, lineHeight: "20px" }}>
@@ -321,7 +386,7 @@ export default function DashboardHomeScreen() {
               {greeting()}{firstName ? `, ${firstName}` : ""}
             </h1>
             <div style={{ marginTop: 6, fontSize: 14, color: C.muted }}>
-              {today} · {stats ? `${fmt(stats.albums)} ${stats.albums === 1 ? "album" : "albums"}, ${fmt(stats.photos)} pictures` : "Loading your albums…"}
+              {today} · {stats ? `${fmt(stats.albums)} ${stats.albums === 1 ? "album" : "albums"}, ${fmt(stats.photos)} pictures` : <Skeleton inline w={150} h={12} />}
             </div>
           </div>
           <div style={{ display: "flex", gap: 10 }}>
@@ -332,20 +397,20 @@ export default function DashboardHomeScreen() {
         </div>
 
         {/* KPI cards */}
-        <KpiCard index={0} icon="eye" color={C.pink} tint="rgb(255,238,246)" label="Album views" value={fmt(stats?.views.last7Days)} delta={stats ? percentChange(stats.views.last7Days, stats.views.previous7Days) : ""} foot={`Last 7 days · ${fmt(stats?.views.allTime)} all time`}>
+        <KpiCard index={0} loading={!stats} icon="eye" color={C.pink} tint="rgb(255,238,246)" label="Album views" value={fmt(stats?.views.last7Days)} delta={stats ? percentChange(stats.views.last7Days, stats.views.previous7Days) : ""} foot={`Last 7 days · ${fmt(stats?.views.allTime)} all time`}>
           <div style={{ position: "absolute", right: 20, bottom: 22 }}><Spark data={counts(stats?.views)} w={150} h={46} color={C.pink} id="kV" /></div>
         </KpiCard>
-        <KpiCard index={1} icon="download" color={C.blue} tint="rgb(232,242,255)" label="Downloads" value={fmt(stats?.downloads.last7Days)} delta={stats ? percentChange(stats.downloads.last7Days, stats.downloads.previous7Days) : ""} foot={`Last 7 days · ${fmt(stats?.downloads.allTime)} all time`}>
+        <KpiCard index={1} loading={!stats} icon="download" color={C.blue} tint="rgb(232,242,255)" label="Downloads" value={fmt(stats?.downloads.last7Days)} delta={stats ? percentChange(stats.downloads.last7Days, stats.downloads.previous7Days) : ""} foot={`Last 7 days · ${fmt(stats?.downloads.allTime)} all time`}>
           <div style={{ position: "absolute", right: 20, bottom: 22 }}><Spark data={counts(stats?.downloads)} w={150} h={46} color={C.blue} id="kD" /></div>
         </KpiCard>
-        <KpiCard index={2} icon="image" color={C.violet} tint="rgb(240,237,255)" label="Pictures" value={fmt(stats?.photos)} foot={!stats ? "…" : stats.processing ? `${fmt(stats.processing)} still detecting faces` : stats.photos ? "All processed" : "Nothing uploaded yet"}>
+        <KpiCard index={2} loading={!stats} icon="image" color={C.violet} tint="rgb(240,237,255)" label="Pictures" value={fmt(stats?.photos)} foot={!stats ? "…" : stats.processing ? `${fmt(stats.processing)} still detecting faces` : stats.photos ? "All processed" : "Nothing uploaded yet"}>
           <div style={{ position: "absolute", left: 20, right: 20, bottom: 20 }} title={`${pct}% processed`}>
             <div style={{ height: 6, borderRadius: 3, background: "rgb(240,240,244)", overflow: "hidden" }}>
               <div style={{ width: `${pct}%`, height: "100%", borderRadius: 3, background: stats?.processing ? C.amber : C.violet, transition: "width .4s" }} />
             </div>
           </div>
         </KpiCard>
-        <KpiCard index={3} icon="face" color={C.green} tint="rgb(230,246,235)" label="Faces detected" value={fmt(stats?.faces)} foot={stats ? `${fmt(stats.faceSearches.last7Days)} selfie searches this week (site-wide)` : "…"}>
+        <KpiCard index={3} loading={!stats} icon="face" color={C.green} tint="rgb(230,246,235)" label="Faces detected" value={fmt(stats?.faces)} foot={stats ? `${fmt(stats.faceSearches.last7Days)} selfie searches this week (site-wide)` : "…"}>
           <div style={{ position: "absolute", right: 20, top: 18 }}><Delta text={stats ? percentChange(stats.faceSearches.last7Days, stats.faceSearches.previous7Days) : ""} /></div>
         </KpiCard>
 
@@ -356,8 +421,8 @@ export default function DashboardHomeScreen() {
             subtitle="Album views and picture downloads per day, last 14 days"
             right={
               <div style={{ display: "flex", gap: 18, fontSize: 12.5, color: C.text }}>
-                <span><Dot color={C.pink} />Views <b style={{ color: C.ink }}>{fmt(stats && counts(stats.views).reduce((a, b) => a + b, 0))}</b></span>
-                <span><Dot color={C.blue} />Downloads <b style={{ color: C.ink }}>{fmt(stats && counts(stats.downloads).reduce((a, b) => a + b, 0))}</b></span>
+                <span><Dot color={C.pink} />Views {stats ? <b style={{ color: C.ink }}>{fmt(counts(stats.views).reduce((a, b) => a + b, 0))}</b> : <Skeleton inline w={18} h={11} />}</span>
+                <span><Dot color={C.blue} />Downloads {stats ? <b style={{ color: C.ink }}>{fmt(counts(stats.downloads).reduce((a, b) => a + b, 0))}</b> : <Skeleton inline w={18} h={11} />}</span>
               </div>
             }
           />

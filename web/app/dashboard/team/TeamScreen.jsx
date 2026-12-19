@@ -10,6 +10,7 @@ import { listPhotographers, listAlbums, albumRole, formatDate } from "../../../l
 import { useLoad, useRequireUser } from "../../../lib/hooks";
 import { DashboardFrame } from "../DashboardRail";
 import { C, Card, RoleBadge, fmt } from "../ui";
+import { LoadingLabel, Skeleton } from "../../Skeleton";
 
 const X = 99;
 const W = 1770;
@@ -34,7 +35,7 @@ export default function TeamScreen() {
         <div style={{ position: "absolute", left: X, top: 62, width: W }}>
           <h1 style={{ margin: 0, fontFamily: "var(--font-compact)", fontWeight: 600, fontSize: 30, letterSpacing: "-0.6px", color: "rgb(0,0,0)" }}>Photographers</h1>
           <div style={{ marginTop: 6, fontSize: 14, color: error ? C.red : C.muted }}>
-            {error ? error.message : people ? `${people.length} ${people.length === 1 ? "account" : "accounts"} · add someone to an album's team from the album's page (Manage team)` : "Loading…"}
+            {error ? error.message : people ? `${people.length} ${people.length === 1 ? "account" : "accounts"} · add someone to an album's team from the album's page (Manage team)` : <Skeleton inline w={320} h={12} />}
           </div>
         </div>
 
@@ -51,6 +52,17 @@ export default function TeamScreen() {
               </tr>
             </thead>
             <tbody>
+              {!people && !error && Array.from({ length: 6 }, (_, i) => (
+                <tr key={`sk${i}`} aria-hidden="true">
+                  <td style={TD}><span style={{ display: "inline-flex", alignItems: "center", gap: 12 }}><Skeleton w={36} h={36} r={18} /><span style={{ display: "flex", flexDirection: "column", gap: 7 }}><Skeleton w={[130, 110, 150, 120, 140, 100][i]} h={13} /><Skeleton w={90} h={10} /></span></span></td>
+                  <td style={TD}><Skeleton w={110} h={12} /></td>
+                  <td style={NUM}><Skeleton w={20} h={12} style={{ marginLeft: "auto" }} /></td>
+                  <td style={NUM}><Skeleton w={20} h={12} style={{ marginLeft: "auto" }} /></td>
+                  <td style={NUM}><Skeleton w={30} h={12} style={{ marginLeft: "auto" }} /></td>
+                  <td style={{ ...TD, paddingLeft: 40 }}><Skeleton w={[180, 0, 120, 0, 160, 0][i] || 110} h={12} /></td>
+                </tr>
+              ))}
+              {!people && <tr><td><LoadingLabel>Loading photographers…</LoadingLabel></td></tr>}
               {sorted.map((p) => {
                 const shared = sharedWith(p.id);
                 return (
